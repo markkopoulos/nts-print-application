@@ -173,7 +173,7 @@
           <div class="studio-stage" id="studioStage" data-view="2d">
             <div class="stage-top">
               <div>
-                <h3 id="garmentName">Hoodie</h3>
+                <h3 id="garmentName">Φούτερ με κουκούλα (Hoodie)</h3>
                 <p id="garmentSpec"></p>
               </div>
               <div class="stage-ctrls">
@@ -210,17 +210,12 @@
           <div class="studio-panel">
             <div class="step">
               <div class="step-h"><b>1</b> <span data-i18n="studio.s1">Ρούχο</span></div>
-              <div class="garment-picker">
-                <button type="button" class="gp" data-garment="tshirt"><img src="assets/apparel/tshirt.svg" alt=""><span data-i18n-cat="garments.tshirt.label">T-shirt</span></button>
-                <button type="button" class="gp is-active" data-garment="hoodie"><img src="assets/apparel/hoodie.svg" alt=""><span data-i18n-cat="garments.hoodie.label">Hoodie</span></button>
-                <button type="button" class="gp" data-garment="sweatshirt"><img src="assets/apparel/sweatshirt.svg" alt=""><span data-i18n-cat="garments.sweatshirt.label">Φούτερ</span></button>
-                <button type="button" class="gp" data-garment="cap"><img src="assets/apparel/cap.svg" alt=""><span data-i18n-cat="garments.cap.label">Καπέλο</span></button>
-              </div>
+              <div class="garment-picker" id="garmentPicker"><!-- built from catalog.js by studio.js --></div>
             </div>
 
             <div class="step">
               <div class="step-h"><b>2</b> <span data-i18n="studio.s2">Χρώμα ρούχου</span></div>
-              <div class="sw-row" id="colorPicker"></div>
+              <div class="sw-row sw-row--named" id="colorPicker" role="group" data-i18n-attr="aria-label:studio.s2" aria-label="Χρώμα ρούχου"></div>
             </div>
 
             <div class="step">

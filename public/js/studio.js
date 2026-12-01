@@ -92,7 +92,8 @@ export function initStudio() {
     : setSide(side));
 
   const cfg = () => C.garments[state.garment];
-  const placements = () => cfg().placements || { front: { side: 'front', bounds: cfg().printBounds, scale: cfg().defaultScale } };
+  const placements = () => cfg().placements;
+  const firstKey = () => Object.keys(placements())[0];
   const plCfg = key => placements()[key];
   const scaleOf = key => state.pl[key].scale ?? plCfg(key)?.scale ?? 0.6;
   const hasBack = () => !!cfg().svgBack && !!plCfg('back');
@@ -141,29 +142,32 @@ export function initStudio() {
   }
 
   /* ---------- Colours ---------- */
+  /* Each garment comes in its own base colours (catalog `colors`); only those are offered. */
   const colorWrap = $('#colorPicker');
-  C.colors.forEach((col, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sw' + (col.light ? ' sw--light' : '');
-    b.style.setProperty('--c', col.hex);
-    b.title = pick(col.name);
-    b.setAttribute('aria-label', pick(col.name));
-    b.dataset.i18nCatAttr = `title:colors.${i}.name;aria-label:colors.${i}.name`;
-    b.dataset.index = i;
-    b.addEventListener('click', () => setColor(i));
-    colorWrap.appendChild(b);
+  const colorIdx = key => C.colors.findIndex(c => c.key === key);
+  const garmentColors = (g = state.garment) => (C.garments[g].colors || C.colors.map(c => c.key)).map(colorIdx).filter(i => i >= 0);
+  function renderColors() {
+    colorWrap.innerHTML = garmentColors().map(i => {
+      const col = C.colors[i];
+      return `<button type="button" class="sw-opt${i === state.colorIndex ? ' is-active' : ''}" data-index="${i}" aria-pressed="${i === state.colorIndex}">
+        <span class="sw${col.light ? ' sw--light' : ''}" style="--c:${col.hex}"></span><small>${pick(col.name)}</small></button>`;
+    }).join('');
+  }
+  colorWrap.addEventListener('click', e => {
+    const b = e.target.closest('[data-index]');
+    if (b) setColor(+b.dataset.index);
   });
 
   function paintArt() {
     const col = C.colors[state.colorIndex];
     $$('.garment-color-fill', art).forEach(el => (el.style.fill = col.hex));
+    $$('.garment-color-stroke', art).forEach(el => (el.style.stroke = col.hex));
   }
 
   function setColor(i) {
     state.colorIndex = i;
     const col = C.colors[i];
-    $$('.sw', colorWrap).forEach(s => s.classList.toggle('is-active', +s.dataset.index === i));
+    $$('[data-index]', colorWrap).forEach(s => { const on = +s.dataset.index === i; s.classList.toggle('is-active', on); s.setAttribute('aria-pressed', on); });
     $('#colorName').textContent = pick(col.name);
     paintArt();
     stage.classList.toggle('on-light', !!col.light);
@@ -196,15 +200,28 @@ export function initStudio() {
     const c = C.garments[key];
     if (!c) return;
     state.garment = key;
-    $$('[data-garment]', root).forEach(b => b.classList.toggle('is-active', b.dataset.garment === key));
+    $$('[data-garment]', root).forEach(b => { const on = b.dataset.garment === key; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
     $('#garmentName').textContent = pick(c.name);
     $('#garmentSpec').textContent = pick(c.spec);
+    // a logo the customer uploaded travels to whichever position the new garment uses
+    const uploaded = Object.values(state.pl).find(o => o.enabled && o.userUploaded);
     KEYS.forEach(k => {
       state.pl[k].x = 0; state.pl[k].y = 0; state.pl[k].scale = null;
       if (!plCfg(k)) state.pl[k].enabled = false;
     });
-    if (!Object.keys(placements()).some(k => state.pl[k].enabled)) state.pl.front.enabled = true;
-    if (!plCfg(state.active) || !state.pl[state.active].enabled) state.active = 'front';
+    let fresh = null;
+    if (!Object.keys(placements()).some(k => state.pl[k].enabled)) {
+      fresh = firstKey();
+      const p = state.pl[fresh];
+      p.enabled = true;
+      if (uploaded && !p.userUploaded) Object.assign(p, { rawLogo: uploaded.rawLogo, rawIsRaster: uploaded.rawIsRaster, rawName: uploaded.rawName, userUploaded: true });
+    }
+    if (!plCfg(state.active) || !state.pl[state.active].enabled) state.active = Object.keys(placements()).find(k => state.pl[k].enabled);
+    // keep the colour if this garment comes in it, otherwise its first base colour
+    const cols = garmentColors(key);
+    if (!cols.includes(state.colorIndex)) state.colorIndex = cols[0];
+    renderColors();
+    if (ready) setColor(state.colorIndex);
     $('#sideToggle').hidden = !hasBack();
     renderChips();
     const side = plCfg(state.active).side;
@@ -212,15 +229,26 @@ export function initStudio() {
     else await setSide(side);
 
     const btn3d = $('[data-view="3d"]', root);
-    btn3d.disabled = !c.has3d || !webglAvailable();
-    btn3d.title = t(c.has3d ? 'studio.t3d' : 'studio.no3d');
-    if (!c.has3d && state.view === '3d') setView('2d');
+    btn3d.disabled = c.has3d === false || !webglAvailable();
+    btn3d.title = t(c.has3d === false ? 'studio.no3d' : 'studio.t3d');
+    if (c.has3d === false && state.view === '3d') setView('2d');
     if (g3d) { g3d.setGarment(key); syncAll3d(); }
+    if (fresh && ready) applyLogo(fresh);
     emit();
   }
-  $$('.gp[data-garment]', root).forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.garment !== state.garment) setGarment(b.dataset.garment);
-  }));
+  const picker = $('#garmentPicker');
+  picker.innerHTML = (C.groups || [{ key: null }]).map((grp, gi) => `
+    ${grp.key ? `<p class="gp-group" data-i18n-cat="groups.${gi}.label">${pick(grp.label)}</p>` : ''}
+    <div class="gp-row">${Object.entries(C.garments).filter(([, g]) => !grp.key || g.group === grp.key).map(([k, g]) => `
+      <button type="button" class="gp" data-garment="${k}" aria-pressed="false">
+        <img src="${g.svg}" alt="" loading="lazy" decoding="async">
+        <span data-i18n-cat="garments.${k}.label">${pick(g.label)}</span>
+        <i class="gp-dots" aria-hidden="true">${garmentColors(k).map(i => `<b style="--c:${C.colors[i].hex}"${C.colors[i].light ? ' class="lt"' : ''}></b>`).join('')}</i>
+      </button>`).join('')}</div>`).join('');
+  picker.addEventListener('click', e => {
+    const b = e.target.closest('[data-garment]');
+    if (b && b.dataset.garment !== state.garment) setGarment(b.dataset.garment);
+  });
 
   /* ---------- Print positions ---------- */
   const chipWrap = $('#placementPicker');
@@ -252,7 +280,7 @@ export function initStudio() {
     const p = state.pl[state.active];
     p.enabled = false;
     if (g3d) g3d.setPrint(state.active, { enabled: false });
-    const next = Object.keys(placements()).find(k => state.pl[k].enabled) || 'front';
+    const next = Object.keys(placements()).find(k => state.pl[k].enabled) || firstKey();
     state.pl[next].enabled = true;
     setActive(next);
     emit();
@@ -453,6 +481,7 @@ export function initStudio() {
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
     const hex = C.colors[state.colorIndex].hex;
     doc.querySelectorAll('.garment-color-fill').forEach(el => el.setAttribute('style', `fill:${hex}`));
+    doc.querySelectorAll('.garment-color-stroke').forEach(el => el.setAttribute('style', `stroke:${hex}`));
     return URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: 'image/svg+xml;charset=utf-8' }));
   }
 
@@ -547,13 +576,14 @@ export function initStudio() {
     $('#garmentName').textContent = pick(c.name);
     $('#garmentSpec').textContent = pick(c.spec);
     $('#colorName').textContent = pick(C.colors[state.colorIndex].name);
-    $('[data-view="3d"]', root).title = t(c.has3d ? 'studio.t3d' : 'studio.no3d');
+    $('[data-view="3d"]', root).title = t(c.has3d === false ? 'studio.no3d' : 'studio.t3d');
+    renderColors();
     renderChips();
     layoutAreas();
     renderKnockInfo();
   });
 
-  setGarment(state.garment).then(() => { setColor(state.colorIndex); applyLogo('front'); ready = true; });
+  setGarment(state.garment).then(() => { setColor(state.colorIndex); applyLogo(state.active); ready = true; });
   return api;
 }
 
