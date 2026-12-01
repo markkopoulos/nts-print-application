@@ -252,17 +252,33 @@ export function initStudio() {
 
   /* ---------- Print positions ---------- */
   const chipWrap = $('#placementPicker');
+  // every added position gets its own × (at least one position always stays)
   function renderChips() {
-    chipWrap.innerHTML = Object.keys(placements()).map(k => {
-      const p = state.pl[k];
-      return `<button type="button" class="pl-chip${p.enabled ? ' is-on' : ''}${k === state.active ? ' is-active' : ''}" data-pl="${k}" aria-pressed="${k === state.active}">
-        <i aria-hidden="true">${p.enabled ? '✓' : '+'}</i><span>${label(k)}</span></button>`;
-    }).join('');
-    $('#activePlacementName').textContent = label(state.active);
     const enabledCount = Object.keys(placements()).filter(k => state.pl[k].enabled).length;
-    $('#removePlacement').hidden = enabledCount < 2;
+    chipWrap.innerHTML = Object.keys(placements()).map(k => {
+      const p = state.pl[k], name = label(k);
+      const x = p.enabled && enabledCount > 1
+        ? `<button type="button" class="pl-x" data-remove="${k}" aria-label="${t('studio.removePos')}: ${name}" title="${t('studio.removePos')}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+        : '';
+      return `<div class="pl-chip${p.enabled ? ' is-on' : ''}${k === state.active ? ' is-active' : ''}${x ? ' has-x' : ''}">
+        <button type="button" class="pl-main" data-pl="${k}" aria-pressed="${k === state.active}"><i aria-hidden="true">${p.enabled ? '✓' : '+'}</i><span>${name}</span></button>${x}</div>`;
+    }).join('');
+  }
+  function removePlacement(key) {
+    const p = state.pl[key];
+    if (!p.enabled || Object.keys(placements()).filter(k => state.pl[k].enabled).length < 2) return;
+    p.enabled = false;
+    p.x = 0; p.y = 0; p.scale = null;
+    if (g3d) g3d.setPrint(key, { enabled: false });
+    track('placement_remove', { once: false });
+    if (state.active === key) setActive(Object.keys(placements()).find(k => state.pl[k].enabled));
+    else { renderChips(); layoutAreas(); }
+    emit();
   }
   chipWrap.addEventListener('click', e => {
+    const x = e.target.closest('[data-remove]');
+    if (x) { removePlacement(x.dataset.remove); return; }
     const b = e.target.closest('[data-pl]');
     if (!b) return;
     const key = b.dataset.pl, p = state.pl[key];
@@ -275,15 +291,6 @@ export function initStudio() {
       applyLogo(key).then(() => { if (!areas[key].el.hidden) pop(areas[key].img, 0.5); });
     }
     setActive(key);
-  });
-  $('#removePlacement').addEventListener('click', () => {
-    const p = state.pl[state.active];
-    p.enabled = false;
-    if (g3d) g3d.setPrint(state.active, { enabled: false });
-    const next = Object.keys(placements()).find(k => state.pl[k].enabled) || firstKey();
-    state.pl[next].enabled = true;
-    setActive(next);
-    emit();
   });
 
   function setActive(key) {
