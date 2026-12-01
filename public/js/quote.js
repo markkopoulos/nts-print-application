@@ -50,6 +50,22 @@ export function initQuote(studio) {
        </label>`);
   });
 
+  /** only the base colours the chosen garment comes in */
+  function filterColors() {
+    const g = C.garments[F('garment').value];
+    const allowed = new Set((g && g.colors) || C.colors.map(c => c.key));
+    let lost = false;
+    $$('.sw-radio', cWrap).forEach((l, i) => {
+      const off = !allowed.has(C.colors[i].key);
+      l.hidden = off;
+      if (off && l.querySelector('input').checked) lost = true;
+    });
+    if (lost || !F('color').value) {
+      const first = $('.sw-radio:not([hidden]) input', cWrap);
+      if (first) first.checked = true;
+    }
+  }
+
   const pWrap = $('#qPositions');
   // print positions set up in the Mockup Studio: catalog position index -> { file, fileName }
   let studioPrints = { 0: {} };
@@ -130,6 +146,7 @@ export function initQuote(studio) {
   }
 
   function update() {
+    filterColors();
     const { total } = totals();
     $('#qTotal').textContent = total;
     const st = studio ? studio.getState() : null;
@@ -164,7 +181,13 @@ export function initQuote(studio) {
   form.addEventListener('input', update);
   form.addEventListener('change', e => {
     if (!studio) return update();
-    if (e.target.name === 'garment') studio.setGarment(e.target.value).then(refreshPreview);
+    if (e.target.name === 'garment') {
+      studio.setGarment(e.target.value).then(() => {
+        F('color').value = String(studio.getState().colorIndex); // the studio keeps the colour if the garment has it
+        refreshPreview();
+        update();
+      });
+    }
     if (e.target.name === 'color') { studio.setColor(+e.target.value); refreshPreview(); }
     // choosing a technique here switches the studio preview too (embroidery look vs print)
     if (e.target.name === 'technique') {

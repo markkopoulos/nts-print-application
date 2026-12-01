@@ -6,6 +6,8 @@
  *   torso   – superellipse cross-section tube with sloped shoulders, yoke and neckline
  *   sleeves – tapered tubes along a curve (short for T-shirt, long with rib cuffs otherwise)
  *   hoodie  – hood shell with inner lining, rim, drawstrings, raised kangaroo pocket
+ *   trims   – polo collar + button placket, stand collars, zips with metal pullers,
+ *             split / cargo pockets, reflective tape (hi-vis), sleeveless armholes (vests)
  *   cap     – 6-panel dome with seams, button and curved brim
  * The logo is a subdivided plane that follows the fabric surface (no floating card).
  *
@@ -88,6 +90,31 @@ const MODELS = {
   },
   cap: { cap: true, tilt: 0.34, base: 0, Rx: 168, Ry: 168, Rz: 160, offsetY: -78, scale: 1.25 }
 };
+/* the rest of the range is built from the shapes above plus trims */
+const TEE_LONG_SLEEVE = { ...LONG_SLEEVE, pts: [[60, 172], [146, 166], [196, 98], [230, -26], [246, -146]], r: [44, 58, 52, 47, 43], cuffR: 37 };
+const VEST = {
+  hemY: -272, topY: 274, drop: 40, n: 2.6, fold: 3, bulge: 8,
+  W: [[0, 152], [0.5, 153], [0.8, 156], [0.93, 150], [1, 136]],
+  D: [[0, 82], [0.45, 88], [0.8, 86], [1, 60]],
+  rib: 0, sleeve: null, armhole: true
+};
+Object.assign(MODELS, {
+  longsleeve: { ...MODELS.tshirt, sleeve: TEE_LONG_SLEEVE },
+  polo: {
+    ...MODELS.tshirt, neck: { y: 268, rx: 60, rz: 46, dip: 6, rib: 0 },
+    collar: 'polo', placket: true, sleeve: { ...MODELS.tshirt.sleeve, rib: true }
+  },
+  zipHoodie: { ...MODELS.hoodie, pocket: 'split', zip: true },
+  zipJacket: { ...MODELS.sweatshirt, neck: { y: 268, rx: 62, rz: 48, dip: 4, rib: 0 }, collar: 'stand', collarH: 26, zip: true, pocket: 'split' },
+  softshell: {
+    ...MODELS.sweatshirt, rib: 0, neck: { y: 268, rx: 62, rz: 48, dip: 4, rib: 0 }, collar: 'stand', collarH: 32, zip: true,
+    finish: 'softshell', welt: true, sleeve: { ...LONG_SLEEVE, cuff: false, cuffR: 42 }
+  },
+  hivisTee: { ...MODELS.tshirt, tape: 'tee' },
+  hivisVest: { ...VEST, neck: { y: 276, rx: 56, rz: 44, dip: 0, rib: 0 }, vneck: true, tape: 'vest', closure: 'velcro' },
+  workVest: { ...VEST, neck: { y: 274, rx: 60, rz: 46, dip: 0, rib: 0 }, collar: 'stand', collarH: 22, zip: true, cargo: true, finish: 'canvas' }
+});
+MODELS.poloLong = { ...MODELS.polo, sleeve: TEE_LONG_SLEEVE };
 
 /* ------------------------------------------------------------------ */
 /* Procedural textures                                                 */
@@ -275,8 +302,8 @@ function buildTorso(m) {
         const v = j / V;
         torsoPoint(m, th, v, P);
         // shade where the sleeves meet / cover the body, and inside the rib crease
-        a -= 0.26 * smooth(0.72, 1, ex) * smooth(0.5, 0.86, v) * (1 - smooth(0.95, 1.0, v) * 0.4);
-        if (m.sleeve.long) a -= 0.16 * smooth(0.8, 1, ex) * smooth(0.12, 0.4, v) * (1 - smooth(0.7, 0.86, v));
+        if (m.sleeve) a -= 0.26 * smooth(0.72, 1, ex) * smooth(0.5, 0.86, v) * (1 - smooth(0.95, 1.0, v) * 0.4);
+        if (m.sleeve && m.sleeve.long) a -= 0.16 * smooth(0.8, 1, ex) * smooth(0.12, 0.4, v) * (1 - smooth(0.7, 0.86, v));
         if (m.rib) a -= 0.1 * Math.exp(-((v - m.rib) ** 2) / 0.0004);
         a -= 0.08 * (1 - smooth(0, 0.06, v));
       } else {
@@ -410,6 +437,36 @@ function cuffBand(curve, t0, t1, r, zs) {
   return geo;
 }
 
+/** ribbon of width w through points; side = fixed sideways direction (e.g. zips) or derived from the surface */
+function ribbon(points, w, sideFn) {
+  const n = points.length, pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2);
+  let len = 0;
+  for (let i = 0; i < n; i++) {
+    if (i) len += points[i].distanceTo(points[i - 1]);
+    const sd = sideFn(i);
+    const a = points[i].clone().addScaledVector(sd, -w / 2), b = points[i].clone().addScaledVector(sd, w / 2);
+    pos.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6);
+    uv.set([0, len / w, 1, len / w], i * 4);
+  }
+  return gridGeometry(pos, uv, n, 2, false, true);
+}
+/** strip lying on the torso along (th, v) samples; outward = away from the body axis */
+function torsoStrip(m, samples, w, grow) {
+  const pts = samples.map(([th, v]) => torsoPoint(m, th, v, new THREE.Vector3(), grow));
+  const side = i => {
+    const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)];
+    const tan = q.clone().sub(o).normalize(), out = new THREE.Vector3(p.x, 0, p.z).normalize();
+    return new THREE.Vector3().crossVectors(tan, out).normalize();
+  };
+  return ribbon(pts, w, side);
+}
+/** angle on the torso whose surface point sits at model x (front: z > 0, back: z < 0) */
+function thAt(m, x, v, back = false) {
+  const W = profile(m.W, v), c = spow(Math.max(-0.999, Math.min(0.999, x / W)), m.n / 2);
+  const th = Math.acos(c);
+  return back ? -th : th;
+}
+
 function tube(points, r, closed = false, seg = 96) {
   const curve = new THREE.CatmullRomCurve3(points, closed, 'centripetal');
   return new THREE.TubeGeometry(curve, seg, r, 10, closed);
@@ -489,6 +546,12 @@ export function createGarment3D(container, opts = {}) {
   const lining = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1, side: THREE.DoubleSide, bumpMap: knit, bumpScale: 0.5 });
   const cordMat = new THREE.MeshStandardMaterial({ color: 0xf1f1ec, roughness: 0.8 });
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.28, metalness: 0.9 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xc7ccd3, roughness: 0.3, metalness: 0.92 });
+  const teethMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.38, metalness: 0.85, bumpMap: ribTexture(), bumpScale: 2, side: THREE.DoubleSide });
+  // retro-reflective tape: bright silver with a fine bead texture
+  const tapeMat = new THREE.MeshStandardMaterial({ color: 0xd5d8dc, roughness: 0.32, metalness: 0.55, bumpMap: knitTexture(), bumpScale: 0.6, emissive: 0x2a2b2d, polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide });
+  const fabric2 = fabric.clone();                  // double-sided panels: collars, flaps
+  fabric2.side = THREE.DoubleSide;
   const targetColor = baseColor.clone();
   const white = new THREE.Color(0xffffff);
 
@@ -528,6 +591,7 @@ export function createGarment3D(container, opts = {}) {
 
     // neckline: ribbed collar
     if (m.neck.rib) add(scaleUV(tube(neckRing, m.neck.rib, true, 160), 90, 1), ribMat);
+    else if (!m.collar && !m.hood) add(tube(neckRing, 3.2, true, 160), fabric); // bound neckline (vests)
 
     // hem: ribbed band (sweatshirt / hoodie) or a folded hem with twin-needle stitching (T-shirt)
     if (m.rib) {
@@ -550,7 +614,7 @@ export function createGarment3D(container, opts = {}) {
     });
 
     // sleeves: AO-shaded tube, armhole seam, cuff or hem, light-dark opening
-    [-1, 1].forEach(side => {
+    if (m.sleeve) [-1, 1].forEach(side => {
       const sp = m.sleeve;
       const sl = buildSleeve(sp, side);
       add(sl.geo, fabricAO);
@@ -570,10 +634,14 @@ export function createGarment3D(container, opts = {}) {
       if (sp.cuff) {
         add(cuffBand(sl.curve, 0.885, 1, sp.cuffR + 0.9, sp.zs), ribMat);
         stitch(ring(0.885, 1.6), 1.0, true);
+      } else if (sp.rib) {
+        add(cuffBand(sl.curve, 0.86, 1, sl.radius(0.93) + 0.8, sp.zs), ribMat); // knitted polo sleeve band
+        stitch(ring(0.86, 1.4), 0.9, true);
       } else {
         add(tube(ring(0.998, 0.3), 1.8, true), fabric, { shadowCast: false }); // folded sleeve hem
         stitch(ring(0.93, 0.6), 0.7, true);
       }
+      if (m.tape === 'tee') add(cuffBand(sl.curve, 0.6, 0.78, sl.radius(0.69) + 1.2, sp.zs), tapeMat, { shadowCast: false });
       const cap = add(new THREE.CircleGeometry(1, 32), lining, { shadowCast: false });
       cap.scale.set(sl.endR * 0.93, sl.endR * 0.93, 1);
       cap.position.copy(end).addScaledVector(tan, -2.5);
@@ -581,7 +649,244 @@ export function createGarment3D(container, opts = {}) {
     });
 
     if (m.hood) buildHood(m);
-    if (m.pocket) buildPocket(m);
+    if (m.pocket === true) buildPocket(m);
+    if (m.pocket === 'split') buildSplitPockets(m);
+    if (m.armhole) buildArmholes(m);
+    if (m.vneck) buildVNeck(m);
+    if (m.collar === 'polo') buildPoloCollar(m, neckRing);
+    if (m.collar === 'stand') buildStandCollar(m, neckRing);
+    if (m.zip || m.closure) buildZip(m, neckRing);
+    if (m.tape) buildTapes(m);
+    if (m.cargo) buildCargo(m);
+    if (m.welt) buildWelts(m);
+  }
+
+  /* ---------- trims ---------- */
+  /** flat panel lying on the front of the torso (pockets, plackets): x/y in model units */
+  function frontPanel(m, x0, x1, y0, y1, lift, mat, { puff = 0, slant = 0, cast = false } = {}) {
+    const C = 16, R = 16, pos = new Float32Array((C + 1) * (R + 1) * 3), uv = new Float32Array((C + 1) * (R + 1) * 2);
+    for (let j = 0; j <= R; j++) {
+      const b = j / R, y = lerp(y0, y1, b);
+      for (let i = 0; i <= C; i++) {
+        const a = i / C, x = lerp(x0, x1 + slant * (1 - b), a);
+        const z = torsoFrontZ(m, x, y) + lift + puff * Math.pow(Math.sin(Math.PI * a), 0.4) * Math.pow(Math.sin(Math.PI * b), 0.4);
+        const k = j * (C + 1) + i;
+        pos.set([x, y, z], k * 3);
+        uv.set([(x + 150) / 40, (y + 300) / 40], k * 2);
+      }
+    }
+    return add(gridGeometry(pos, uv, R + 1, C + 1, false, true), mat, { shadowCast: cast });
+  }
+  const onFront = (m, x, y, lift) => new THREE.Vector3(x, y, torsoFrontZ(m, x, y) + lift);
+  const frontLine = (m, pts, lift) => pts.map(([x, y]) => onFront(m, x, y, lift));
+  const stitchLine = (pts, r = 0.8) => add(tube(pts, r, false, Math.max(12, pts.length * 3)), fabricShade, { shadowCast: false });
+
+  /** polo: knitted collar (stand + fall, points resting on the chest) */
+  function buildPoloCollar(m, ring) {
+    const n = ring.length, gap = 0.2;
+    const pts = [];
+    for (let k = 0; k < n; k++) {
+      const th = (k / n) * TAU;
+      let d = th - Math.PI / 2; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > gap) pts.push({ p: ring[k], d });
+    }
+    pts.sort((a, b) => (a.d < 0 ? a.d + TAU : a.d) - (b.d < 0 ? b.d + TAU : b.d));
+    const rows = pts.length, cols = 6;
+    const pos = new Float32Array(rows * cols * 3), uv = new Float32Array(rows * cols * 2);
+    pts.forEach(({ p, d }, j) => {
+      const out = new THREE.Vector3(p.x, 0, p.z).normalize();
+      const front = Math.pow(Math.max(0, Math.cos(d)), 3);      // 1 at the collar points
+      const prof = [[0, 0], [0, 10], [3, 16], [11, 13], [19, 2], [25 + 8 * front, -9 - 30 * front]];
+      prof.forEach(([o, u], i) => {
+        const q = p.clone().addScaledVector(out, o + 1);
+        q.y += u;
+        if (i === cols - 1) q.x += Math.sign(p.x) * 6 * front; // points spread outward
+        pos.set([q.x, q.y, q.z], (j * cols + i) * 3);
+        uv.set([i / (cols - 1) * 2, j / rows * 40], (j * cols + i) * 2);
+      });
+    });
+    add(gridGeometry(pos, uv, rows, cols, false), fabric2);
+    // knitted edge of the collar
+    const edge = [];
+    for (let j = 0; j < rows; j++) edge.push(new THREE.Vector3(pos[(j * cols + cols - 1) * 3], pos[(j * cols + cols - 1) * 3 + 1], pos[(j * cols + cols - 1) * 3 + 2]));
+    add(tube(edge, 1.6, false, rows * 2), ribMat, { shadowCast: false });
+    // placket with three buttons
+    const yTop = m.neck.y - m.neck.dip - 6, yBot = yTop - 118;
+    frontPanel(m, -13, 13, yBot, yTop, 1.6, fabric);
+    stitchLine(frontLine(m, [[-10, yBot + 3], [-10, yTop - 2]], 2.4));
+    stitchLine(frontLine(m, [[10, yBot + 3], [10, yTop - 2]], 2.4));
+    stitchLine(frontLine(m, [[-10, yBot + 3], [0, yBot + 1], [10, yBot + 3]], 2.4));
+    [0.22, 0.52, 0.82].forEach(f => {
+      const y = lerp(yTop, yBot, f);
+      const b = add(new THREE.CylinderGeometry(5.4, 5.4, 2.4, 20), fabric);
+      b.rotation.x = Math.PI / 2;
+      b.position.copy(onFront(m, 0, y, 3.4));
+      [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(([hx, hy]) => {
+        const h = add(new THREE.CircleGeometry(0.9, 8), lining, { shadowCast: false });
+        h.position.copy(onFront(m, hx, y + hy, 4.7));
+      });
+    });
+  }
+
+  /** zip jacket / softshell / work vest: stand-up collar */
+  function buildStandCollar(m, ring) {
+    const H = m.collarH || 34, n = ring.length, cols = 5;
+    const pos = new Float32Array((n + 1) * cols * 3), uv = new Float32Array((n + 1) * cols * 2);
+    for (let j = 0; j <= n; j++) {
+      const p = ring[j % n];
+      for (let i = 0; i < cols; i++) {
+        const f = i / (cols - 1), k = 1.05 - 0.05 * f;
+        pos.set([p.x * k, p.y + H * f, p.z * k], (j * cols + i) * 3);
+        uv.set([f * 2, (j / n) * 30], (j * cols + i) * 2);
+      }
+    }
+    add(gridGeometry(pos, uv, n + 1, cols, false), fabric2);
+    const top = [], seamPts = [];
+    for (let j = 0; j < n; j++) {
+      const p = ring[j];
+      top.push(new THREE.Vector3(p.x * 0.97, p.y + H, p.z * 0.97));
+      seamPts.push(new THREE.Vector3(p.x * 0.99, p.y + H - 6, p.z * 0.99));
+    }
+    add(tube(top, 2.6, true, 160), fabric);
+    add(tube(seamPts.map(v => v.clone().multiplyScalar(1.012).setY(v.y)), 0.7, true, 160), fabricShade, { shadowCast: false });
+    // darker inside of the collar
+    const inner = add(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true), lining, { shadowCast: false });
+    inner.scale.set(m.neck.rx * 0.9, H * 0.9, m.neck.rz * 0.9);
+    inner.position.y = m.neck.y + H * 0.45;
+  }
+
+  /** centre-front zip (metal teeth, tape, slider + pull); velcro closure for hi-vis vests */
+  function buildZip(m, ring) {
+    const front = ring.reduce((a, b) => (b.z > a.z ? b : a));
+    const yTop = Math.min(m.topY - 2, front.y);
+    const line = [];
+    for (let y = m.hemY + 1; y <= yTop; y += 6) line.push(onFront(m, 0, y, 1.6));
+    if (m.vneck) {
+      const yV = ty(176);
+      const l2 = line.filter(p => p.y <= yV);
+      add(ribbon(l2, 3, () => new THREE.Vector3(1, 0, 0)), lining, { shadowCast: false });
+      add(ribbon(l2.map(p => p.clone().setX(4).setZ(p.z + 0.4)), 7, () => new THREE.Vector3(1, 0, 0)), fabric, { shadowCast: false });
+      return;
+    }
+    if (m.collar === 'stand') {
+      const H = m.collarH || 34;
+      line.push(new THREE.Vector3(0, front.y + 2, front.z * 1.03 + 1.6));
+      for (let f = 0.15; f <= 1.0001; f += 0.17) line.push(new THREE.Vector3(0, front.y + H * f * 0.96, front.z * (1.03 - 0.06 * f) + 1.6));
+    }
+    add(ribbon(line, 13, () => new THREE.Vector3(1, 0, 0)), lining, { shadowCast: false });
+    add(ribbon(line.map(p => p.clone().setZ(p.z + 0.5)), 6.5, () => new THREE.Vector3(1, 0, 0)), teethMat, { shadowCast: false });
+    [-8, 8].forEach(x => stitchLine(line.slice(0, line.length - (m.collar === 'stand' ? 7 : 1)).map(p => onFront(m, x, p.y, 1.8))));
+    const top = line[line.length - 1], tan = top.clone().sub(line[line.length - 2]).normalize();
+    const slider = add(new THREE.BoxGeometry(11, 16, 5), steelMat);
+    slider.position.copy(top).addScaledVector(tan, -9);
+    slider.position.z += 2.5;
+    const pull = add(new THREE.BoxGeometry(6, 22, 1.6), steelMat);
+    pull.position.copy(slider.position).add(new THREE.Vector3(0, -15, 2.6));
+    pull.rotation.x = -0.18;
+  }
+
+  /** zip hoodie: two pouch pockets either side of the zip */
+  function buildSplitPockets(m) {
+    const yTop = ty(420), yBot = ty(552);
+    [-1, 1].forEach(sd => {
+      const x0 = sd > 0 ? 12 : -104, x1 = sd > 0 ? 104 : -12;
+      frontPanel(m, x0, x1, yBot, yTop, 0.6, fabric, { puff: 3.5, slant: sd > 0 ? -22 : 0 });
+      const ox = sd * 104, ix = sd * 82;
+      add(tube(frontLine(m, [[ix, yTop], [lerp(ix, ox, 0.5), lerp(yTop, yBot, 0.5)], [ox, yBot + 4]], 4), 2, false, 16), lining, { shadowCast: false });
+      stitchLine(frontLine(m, [[sd * 14, yTop - 3], [ix - sd * 2, yTop - 3]], 3.6), 0.9);
+    });
+  }
+
+  /** softshell: zipped hand pockets */
+  function buildWelts(m) {
+    [-1, 1].forEach(sd => {
+      const pts = frontLine(m, [[sd * 46, ty(452)], [sd * 72, ty(444)], [sd * 98, ty(436)]], 1.4);
+      add(tube(pts, 2.6, false, 16), lining, { shadowCast: false });
+      add(tube(pts.map(p => p.clone().setZ(p.z + 0.8)), 1.5, false, 16), teethMat, { shadowCast: false });
+    });
+    const chest = frontLine(m, [[-78, ty(204)], [-52, ty(197)], [-26, ty(190)]], 1.4);
+    add(tube(chest, 2.2, false, 12), lining, { shadowCast: false });
+    add(tube(chest.map(p => p.clone().setZ(p.z + 0.7)), 1.3, false, 12), teethMat, { shadowCast: false });
+  }
+
+  /** vests: sleeveless armholes (dark opening + bound edge) */
+  function buildArmholes(m) {
+    [0, Math.PI].forEach(base => {
+      const R = 10, C = 48, pos = new Float32Array((R + 1) * (C + 1) * 3), uv = new Float32Array((R + 1) * (C + 1) * 2), P = new THREE.Vector3();
+      const at = (r, phi) => [base + 0.5 * r * Math.cos(phi), 0.8 + 0.19 * r * Math.sin(phi)];
+      for (let j = 0; j <= R; j++) {
+        for (let i = 0; i <= C; i++) {
+          const [th, v] = at(j / R, (i / C) * TAU);
+          torsoPoint(m, th, v, P, 0.8);
+          pos.set([P.x, P.y, P.z], (j * (C + 1) + i) * 3);
+          uv.set([i / C, j / R], (j * (C + 1) + i) * 2);
+        }
+      }
+      add(gridGeometry(pos, uv, R + 1, C + 1, false), lining, { shadowCast: false });
+      const edge = [];
+      for (let i = 0; i < C; i++) { const [th, v] = at(1, (i / C) * TAU); edge.push(torsoPoint(m, th, v, new THREE.Vector3(), 2)); }
+      add(tube(edge, 3.4, true, 120), fabric);
+    });
+  }
+
+  /** hi-vis vest: V neckline */
+  function buildVNeck(m) {
+    const yV = ty(176), yT = m.neck.y - 4, R = 14, C = 10;
+    const pos = new Float32Array((R + 1) * (C + 1) * 3), uv = new Float32Array((R + 1) * (C + 1) * 2);
+    for (let j = 0; j <= R; j++) {
+      const y = lerp(yV, yT, j / R), half = 50 * Math.pow(j / R, 0.85);
+      for (let i = 0; i <= C; i++) {
+        const x = lerp(-half, half, i / C);
+        pos.set([x, y, torsoFrontZ(m, x, y) + 0.9], (j * (C + 1) + i) * 3);
+        uv.set([i / C, j / R], (j * (C + 1) + i) * 2);
+      }
+    }
+    add(gridGeometry(pos, uv, R + 1, C + 1, false, true), lining, { shadowCast: false });
+    [-1, 1].forEach(sd => {
+      const pts = [];
+      for (let f = 0; f <= 1.0001; f += 0.1) { const y = lerp(yV, yT, f); pts.push(onFront(m, sd * 50 * Math.pow(f, 0.85), y, 2.2)); }
+      add(tube(pts, 3.4, false, 24), fabric);
+    });
+  }
+
+  /** hi-vis: reflective hoops round the body + braces over the shoulders (X on the back) */
+  function buildTapes(m) {
+    const tee = m.tape === 'tee';
+    const vy = y => clamp01((y - m.hemY) / (m.topY - m.hemY));
+    const hoops = tee ? [ty(420), ty(520)] : [ty(450), ty(540)];
+    const w = tee ? 22 : 24;
+    hoops.forEach(y => {
+      const v = vy(y), samples = [];
+      for (let i = 0; i <= 128; i++) samples.push([(i / 128) * TAU, v]);
+      add(torsoStrip(m, samples, w, 1.6), tapeMat, { shadowCast: false });
+    });
+    const bx = tee ? 84 : 74, vTop = 0.985, vLow = vy(hoops[0]);
+    [-1, 1].forEach(sd => {
+      const front = [], back = [];
+      for (let f = 0; f <= 1.0001; f += 0.05) {
+        const v = lerp(vLow, vTop, f);
+        front.push([thAt(m, sd * bx, v), v]);
+        // back: diagonal from the shoulder down to the centre
+        back.push([thAt(m, sd * lerp(4, bx, f), v, true), v]);
+      }
+      add(torsoStrip(m, front, w - 2, 2.2), tapeMat, { shadowCast: false });
+      add(torsoStrip(m, back, w - 2, 2.2), tapeMat, { shadowCast: false });
+    });
+  }
+
+  /** work vest: chest + lower cargo pockets with flaps */
+  function buildCargo(m) {
+    const P = [[330, 408, 200, 284, true], [192, 270, 200, 284, true], [318, 422, 410, 528, false], [178, 282, 410, 528, false]];
+    P.forEach(([a, b, t, u, chest]) => {
+      const x0 = tx(a), x1 = tx(b), y1 = ty(t), y0 = ty(u);
+      frontPanel(m, x0, x1, y0, y1, 0.8, fabric, { puff: 4 });
+      stitchLine(frontLine(m, [[x0 + 4, y1 - 4], [x0 + 4, y0 + 4], [x1 - 4, y0 + 4], [x1 - 4, y1 - 4]], 5));
+      const fh = chest ? 20 : 26;
+      frontPanel(m, x0 - 3, x1 + 3, y1 - fh, y1 + 6, 6.5, fabric2, { puff: 1.5, cast: true });
+      stitchLine(frontLine(m, [[x0 - 1, y1 - fh + 5], [x1 + 1, y1 - fh + 5]], 8));
+    });
+    const tab = add(new THREE.BoxGeometry(40, 12, 2), lining);
+    tab.position.copy(onFront(m, tx(372), ty(158), 1.6));
   }
 
   function buildHood(m) {
@@ -782,6 +1087,16 @@ export function createGarment3D(container, opts = {}) {
     buckle.lookAt(buckle.position.clone().multiplyScalar(2).setY(buckle.position.y));
   }
 
+  /** fabric character: cotton knit (default), smooth softshell, or tough canvas (work vest) */
+  function applyFinish(finish) {
+    const f = finish === 'softshell' ? { rough: 0.58, sheen: 0.25, bump: 0.05, clear: 0.25 }
+      : finish === 'canvas' ? { rough: 0.95, sheen: 0.35, bump: 0.45, clear: 0 }
+        : { rough: 0.9, sheen: 0.7, bump: 0.22, clear: 0 };
+    [fabric, fabricAO, fabricShade, fabric2].forEach(mt => {
+      mt.roughness = f.rough; mt.sheen = f.sheen; mt.bumpScale = f.bump; mt.clearcoat = f.clear; mt.clearcoatRoughness = 0.6;
+    });
+  }
+
   /* front surface depth for logo placement */
   function frontZ(x, y) {
     const m = current;
@@ -803,6 +1118,7 @@ export function createGarment3D(container, opts = {}) {
     model.position.set(0, 0, 0);
     model.rotation.set(0, 0, 0);
     model.scale.setScalar(1);
+    applyFinish(current.finish);
     if (current.cap) buildCap(current);
     else buildTop(current);
     prints.forEach((_, k) => buildPrint(k));
@@ -1031,6 +1347,8 @@ export function createGarment3D(container, opts = {}) {
     fabric.sheenColor.copy(fabric.color).lerp(white, 0.3);
     fabricShade.color.copy(fabric.color).multiplyScalar(0.72);
     fabricAO.color.copy(fabric.color);
+    fabric2.color.copy(fabric.color);
+    fabric2.sheenColor.copy(fabric.sheenColor);
     fabricAO.sheenColor.copy(fabric.sheenColor);
     ribMat.color.copy(fabric.color).multiplyScalar(0.96);
     ribMat.sheenColor.copy(fabric.sheenColor);

@@ -116,7 +116,7 @@ clothes/
 │   │   ├── styles.css    # Κεντρικό styling (Geologica font & impressink palette)
 │   │   └── admin.css     # Styling πίνακα διαχείρισης
 │   ├── js/
-│   │   ├── catalog.js    # Ρούχα, χρώματα, θέσεις, μεγέθη & τεχνικές
+│   │   ├── catalog.js    # Ρούχα (ομάδες, βασικά χρώματα ανά ρούχο), θέσεις, μεγέθη & τεχνικές
 │   │   ├── garment3d.js  # Three.js 3D renderer & decals
 │   │   ├── studio.js     # 2D & 3D Mockup Studio controller
 │   │   ├── quote.js      # Stepped φόρμα προσφορών & επαφής
@@ -132,7 +132,7 @@ clothes/
 │   │   ├── three.module.min.js # Three.js r169 (χωρίς εξωτερικά CDN)
 │   │   └── anime.esm.min.js    # anime.js v4.5.0 (MIT)
 │   └── assets/
-│       ├── apparel/      # Vector SVGs (hoodie, tshirt, sweatshirt, cap)
+│       ├── apparel/      # Garment SVGs (12 garments, front + back) — built by tools/apparel/build.mjs
 │       └── samples/      # Δείγματα logos & emblem
 └── README.md
 ```

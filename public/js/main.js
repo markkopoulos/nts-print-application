@@ -43,22 +43,21 @@ $$('[data-pick]').forEach(el => el.addEventListener('click', e => {
 /* Hero 3D */
 const heroEl = $('#hero3d');
 if (heroEl && webglAvailable()) {
-  const heroColors = [
-    { hex: '#6e1a2d', logo: 'assets/samples/logo-light.svg', name: { el: 'Μπορντό', en: 'Burgundy' } },
-    { hex: '#17181c', logo: 'assets/samples/logo-light.svg', name: { el: 'Μαύρο', en: 'Black' } },
-    { hex: '#f6f6f3', logo: 'assets/samples/logo-dark.svg', name: { el: 'Λευκό', en: 'White' } },
-    { hex: '#d9ccb2', logo: 'assets/samples/logo-dark.svg', name: { el: 'Sand', en: 'Sand' } },
-    { hex: '#f4cf1d', logo: 'assets/samples/logo-dark.svg', name: { el: 'Κίτρινο', en: 'Yellow' } }
-  ];
-  const garments = ['hoodie', 'tshirt', 'sweatshirt', 'cap'];
+  // the real base colours from the catalog (light fabrics get the dark sample logo)
+  const heroColors = ['royal', 'black', 'navy', 'khaki', 'grey', 'white']
+    .map(k => C.colors.find(c => c.key === k)).filter(Boolean)
+    .map(c => ({ hex: c.hex, name: c.name, light: !!c.light, logo: c.light ? 'assets/samples/logo-dark.svg' : 'assets/samples/logo-light.svg' }));
+  const garments = ['hoodie', 'tshirt', 'polo', 'sweatshirt'];
+  // centre print, or the chest logo for garments without one (polo)
+  const heroPrint = k => { const p = C.garments[k].placements; return k === 'polo' ? p.chest : (p.front || p.chest); };
   const g3d = createGarment3D(heroEl, { garment: 'hoodie', color: heroColors[0].hex, motion: 'spin' });
-  g3d.setLogo(heroColors[0].logo, { bounds: C.garments.hoodie.printBounds, x: 0, y: -0.05, scale: 0.62 });
+  g3d.setLogo(heroColors[0].logo, { bounds: heroPrint('hoodie').bounds, x: 0, y: -0.05, scale: 0.62 });
 
   const dots = $('#heroDots');
   heroColors.forEach((c, i) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sw sw--sm' + (i === 0 ? ' is-active' : '') + (['#f6f6f3', '#d9ccb2', '#f4cf1d'].includes(c.hex) ? ' sw--light' : '');
+    b.className = 'sw sw--sm' + (i === 0 ? ' is-active' : '') + (c.light ? ' sw--light' : '');
     b.style.setProperty('--c', c.hex);
     b.setAttribute('aria-label', I18N.pick(c.name));
     I18N.onChange(() => b.setAttribute('aria-label', I18N.pick(c.name)));
@@ -82,7 +81,8 @@ if (heroEl && webglAvailable()) {
       $$('.seg-btn', gBtns).forEach(d => d.classList.remove('is-active'));
       b.classList.add('is-active');
       g3d.setGarment(k);
-      g3d.setLogoTransform({ bounds: C.garments[k].printBounds, x: 0, y: k === 'tshirt' ? -0.15 : -0.05, scale: k === 'cap' ? 0.7 : 0.6 });
+      const pl = heroPrint(k);
+      g3d.setLogoTransform({ bounds: pl.bounds, x: 0, y: k === 'tshirt' || k === 'sweatshirt' ? -0.15 : k === 'polo' ? 0 : -0.05, scale: k === 'polo' ? 0.9 : 0.6 });
     });
     gBtns.appendChild(b);
   });
