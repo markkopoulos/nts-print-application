@@ -1030,3 +1030,24 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .gp-dots b, :root:not([data-theme="light"]) .sw-opt .sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
 }
+
+/* print-position chips: main toggle + its own remove (×) button */
+.pl-chip { padding: 0; cursor: default; }
+.pl-main { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 14px 0 10px; border-radius: 999px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.pl-chip.has-x .pl-main { padding-right: 6px; }
+.pl-x { width: 26px; height: 26px; margin-right: 7px; border-radius: 50%; display: grid; place-items: center; color: var(--mut); background: transparent; border: 0; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+.pl-x:hover { background: var(--brand); color: #fff; }
+.pl-x:active { transform: scale(.9); }
+.pl-x:focus-visible, .pl-main:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pl-chip.is-active .pl-x { color: var(--brand); }
+.pl-chip.is-active .pl-x:hover { color: #fff; }
+
+/* big screens: the studio uses the full width — larger preview on the left, roomier panel on the right */
+@media (min-width: 1440px) {
+  #studio > .wrap { width: min(1840px, 100% - 72px); }
+  #studio .studio { grid-template-columns: minmax(0, 1fr) clamp(500px, 31vw, 620px); gap: 28px; }
+  #studio .studio-stage { min-height: min(900px, calc(100vh - var(--hdr) - 40px)); padding: 26px; }
+  #studio .stage-2d, #studio .stage-3d { min-height: 0; }
+  #studio .art-wrap { width: min(100%, 640px, calc((100vh - var(--hdr) - 260px) * 600 / 650)); }
+  #studio .studio-panel { padding: 10px 32px 30px; }
+}
