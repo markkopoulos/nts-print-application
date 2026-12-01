@@ -468,7 +468,7 @@ export function initStudio() {
   }
   function setView(v) {
     state.view = v;
-    $$('[data-view]', root).forEach(b => b.classList.toggle('is-active', b.dataset.view === v));
+    $$('button[data-view]', root).forEach(b => b.classList.toggle('is-active', b.dataset.view === v));
     stage.dataset.view = v;
     if (ready) play($(v === '3d' ? '#studio3d' : '.stage-2d', root), [{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: ease.soft });
     if (v === '3d') {
@@ -480,7 +480,7 @@ export function initStudio() {
       track('view_3d');
     }
   }
-  $$('[data-view]', root).forEach(b => b.addEventListener('click', () => !b.disabled && setView(b.dataset.view)));
+  $$('button[data-view]', root).forEach(b => b.addEventListener('click', () => !b.disabled && setView(b.dataset.view)));
 
   /* ---------- Export (front, plus back when a back print is used) ---------- */
   async function sideSvgUrl(side) {

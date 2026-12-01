@@ -283,7 +283,7 @@ p { margin: 0; }
 .hero-card-top, .hero-card-bottom { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .hero-3d { position: relative; height: clamp(360px, 42vw, 520px); cursor: grab; }
 .hero-3d.is-grabbing, .stage-3d.is-grabbing { cursor: grabbing; }
-.g3d-canvas { width: 100% !important; height: 100% !important; display: block; outline: none; }
+.g3d-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; outline: none; }
 .hero-fallback { width: 70%; margin: 10% auto; opacity: .9; }
 .pill-live { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--brand); background: var(--tint); padding: 6px 12px; border-radius: 999px; }
 .pill-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); animation: pulse 1.8s infinite; }
@@ -869,7 +869,7 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 .on-light .print-area.is-active { border-color: rgba(123, 30, 51, .3); }
 .print-area.is-active .print-tag { opacity: 1; }
 /* embroidery: raised thread, small cast shadow */
-.print-area.is-emb img { filter: drop-shadow(0 1.5px .8px rgba(0, 0, 0, .45)) drop-shadow(0 0 .4px rgba(0, 0, 0, .35)); }
+.print-area.is-emb img { filter: drop-shadow(0 2px 1.2px rgba(0, 0, 0, .55)) drop-shadow(0 0 .6px rgba(0, 0, 0, .5)) drop-shadow(0 4px 6px rgba(0, 0, 0, .25)); }
 .studio-stage.is-busy .stage-2d { cursor: progress; }
 .studio-stage.is-busy .art-wrap { opacity: .7; transition: opacity .2s; }
 @media (max-width: 640px) {
