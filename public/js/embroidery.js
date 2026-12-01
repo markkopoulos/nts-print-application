@@ -8,6 +8,7 @@
  * (used as a bump map in 3D so the stitches catch the light).
  */
 const cache = new Map();
+const TAU = Math.PI * 2;
 
 function loadImage(src) {
   return new Promise((res, rej) => {
@@ -41,12 +42,14 @@ function boxBlur(src, w, h, r) {
   return out;
 }
 
-export async function embroider(src, { maxColors = 8, size = 560 } = {}) {
+export async function embroider(src, { maxColors = 8, size = 640 } = {}) {
   if (cache.has(src)) return cache.get(src);
   const im = await loadImage(src);
   const iw = im.naturalWidth || size, ih = im.naturalHeight || size;
   const k = Math.min(1, size / Math.max(iw, ih));
-  const pad = 10;
+  // thread spacing scales with the logo, so stitches stay visible at preview size
+  const T = Math.max(3.4, Math.max(iw, ih) * k / 64);
+  const pad = Math.ceil(T * 2.2);
   const w = Math.round(iw * k) + pad * 2, h = Math.round(ih * k) + pad * 2;
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -55,9 +58,16 @@ export async function embroider(src, { maxColors = 8, size = 560 } = {}) {
   const img = g.getImageData(0, 0, w, h);
   const d = img.data, n = w * h;
 
-  // 1. coverage mask
-  const mask = new Float32Array(n);
+  // 1. coverage mask, slightly grown: thread can't be thinner than a satin column
+  let mask = new Float32Array(n);
   for (let i = 0; i < n; i++) mask[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+  const grow = Math.max(1, Math.round(T * 0.3));
+  { const b = boxBlur(mask, w, h, grow); for (let i = 0; i < n; i++) mask[i] = b[i] > 0.12 ? 1 : 0; }
+  // colours for grown pixels come from the nearest original pixel (blurred colour lookup)
+  { const rr = new Float32Array(n), gg = new Float32Array(n), bb = new Float32Array(n), aa = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = d[i * 4 + 3] > 110 ? 1 : 0; aa[i] = a; rr[i] = d[i * 4] * a; gg[i] = d[i * 4 + 1] * a; bb[i] = d[i * 4 + 2] * a; }
+    const R = boxBlur(rr, w, h, grow + 1), G = boxBlur(gg, w, h, grow + 1), B = boxBlur(bb, w, h, grow + 1), A = boxBlur(aa, w, h, grow + 1);
+    for (let i = 0; i < n; i++) if (mask[i] && d[i * 4 + 3] <= 110 && A[i] > 0) { d[i * 4] = R[i] / A[i]; d[i * 4 + 1] = G[i] / A[i]; d[i * 4 + 2] = B[i] / A[i]; d[i * 4 + 3] = 255; } }
 
   // 2. thread palette: most common colours (4 bits per channel buckets)
   const buckets = new Map();
@@ -94,8 +104,9 @@ export async function embroider(src, { maxColors = 8, size = 560 } = {}) {
       if (mask[i] && (region[i] !== region[i - 1] || region[i] !== region[i + 1] || region[i] !== region[i - w] || region[i] !== region[i + w])) edge[i] = 1;
     }
   }
-  const soft = boxBlur(boxBlur(mask, w, h, 3), w, h, 2);
-  const seams = boxBlur(edge, w, h, 1);
+  const r1 = Math.max(2, Math.round(T * 0.75)), r2 = Math.max(1, Math.round(T * 0.5));
+  const soft = boxBlur(boxBlur(mask, w, h, r1), w, h, r2);
+  const seams = boxBlur(edge, w, h, Math.max(1, Math.round(T * 0.3)));
   const height = new Float32Array(n);
   for (let i = 0; i < n; i++) height[i] = mask[i] ? Math.min(1, soft[i] * 1.6) * (1 - 0.45 * Math.min(1, seams[i] * 2)) : 0;
 
@@ -116,27 +127,29 @@ export async function embroider(src, { maxColors = 8, size = 560 } = {}) {
         // 3a. satin border: threads run across the edge, so the stripes follow the outline
         const ea = Math.atan2(gy, gx);
         const along = -x * Math.sin(ea) + y * Math.cos(ea);
-        stitch = 0.5 + 0.5 * Math.sin(along * 1.25);
+        stitch = 0.5 + 0.5 * Math.sin(along * (TAU / T));
       } else {
         // 3b. tatami fill: parallel threads (direction alternates per colour) with staggered row breaks
         const a = angles[region[i] % angles.length];
         const u = x * Math.cos(a) + y * Math.sin(a);
         const vv = -x * Math.sin(a) + y * Math.cos(a);
-        stitch = 0.5 + 0.5 * Math.sin(u * 0.95 + Math.sin(vv * 0.35) * 0.6);
-        const lane = Math.floor(u / 6.6);
-        const pos = (vv + (lane % 3) * 6.5) / 19.5;
-        if (pos - Math.floor(pos) < 0.09) rowGap = 0.78;
+        stitch = 0.5 + 0.5 * Math.sin(u * (TAU / T) + Math.sin(vv * (1.8 / T)) * 0.6);
+        const lane = Math.floor(u / (T * 1.35));
+        const pos = (vv + (lane % 3) * T * 1.35) / (T * 4);
+        if (pos - Math.floor(pos) < 0.1) rowGap = 0.7;
       }
-      const fiber = (0.66 + 0.34 * stitch) * rowGap;
+      const fiber = (0.55 + 0.45 * stitch) * rowGap;
       // 4. lighting from the height map (raised thread, darker outline)
-      const dx = (height[i + 1] - height[i - 1]) * 4.5, dy = (height[i + w] - height[i - w]) * 4.5;
+      const hk = 2.2 * T;
+      const dx = (height[i + 1] - height[i - 1]) * hk, dy = (height[i + w] - height[i - w]) * hk;
       const len = Math.hypot(dx, dy, 1);
-      const shade = (0.7 + 0.5 * ((-dx * L[0] - dy * L[1] + L[2]) / len)) * (soft[i] < 0.45 ? 0.72 : 1);
+      const shade = (0.68 + 0.55 * ((-dx * L[0] - dy * L[1] + L[2]) / len)) * (soft[i] < 0.45 ? 0.66 : 1);
       const col = palette[region[i]];
       const f = fiber * shade;
-      od[i * 4] = Math.min(255, col[0] * f + 18 * stitch);
-      od[i * 4 + 1] = Math.min(255, col[1] * f + 18 * stitch);
-      od[i * 4 + 2] = Math.min(255, col[2] * f + 18 * stitch);
+      const spec = 46 * Math.pow(stitch, 6) * rowGap; // glossy polyester thread catches the light
+      od[i * 4] = Math.min(255, col[0] * f + spec);
+      od[i * 4 + 1] = Math.min(255, col[1] * f + spec);
+      od[i * 4 + 2] = Math.min(255, col[2] * f + spec);
       od[i * 4 + 3] = Math.round(255 * Math.min(1, soft[i] * 2.4));
       const hv = Math.round(255 * height[i] * (0.82 + 0.18 * stitch));
       hd[i * 4] = hd[i * 4 + 1] = hd[i * 4 + 2] = hv;

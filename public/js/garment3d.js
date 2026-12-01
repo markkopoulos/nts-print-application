@@ -1284,8 +1284,8 @@ export function createGarment3D(container, opts = {}) {
   /* ---------------- Interaction ---------------- */
   let rotY = -0.4, rotX = 0.06, velY = 0, targetX = 0.06, baseTilt = 0.06;
   let swayCenter = 0, focusUntil = 0;
-  let dragging = false, lastX = 0, lastY = 0, lastInteract = -9999;
-  let pop = 1, popV = 0, spinKick = 0;
+  let dragging = false, lastX = 0, lastY = 0, lastInteract = -9999, lastMove = 0;
+  let pop = 1, popV = 0, spinKick = 0, swayPhase = null;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (options.interactive) {
@@ -1300,12 +1300,22 @@ export function createGarment3D(container, opts = {}) {
       if (!dragging) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
-      velY = dx * 0.008;
-      rotY += velY;
+      rotY += dx * 0.008;
+      velY = Math.max(-0.12, Math.min(0.12, dx * 0.008)); // flick speed, capped
+      lastMove = performance.now();
       targetX = Math.max(-0.35, Math.min(0.6, targetX + dy * 0.004));
       lastInteract = performance.now();
     });
-    const end = () => { dragging = false; container.classList.remove('is-grabbing'); lastInteract = performance.now(); };
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      container.classList.remove('is-grabbing');
+      lastInteract = performance.now();
+      if (performance.now() - lastMove > 90) velY = 0; // held still before letting go: no coasting
+      // stay where the customer turned it (plus the coast of the flick) — no snapping back to the front
+      swayCenter = rotY + velY / (1 - 0.94);
+      focusUntil = 0;
+    };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
   }
@@ -1324,12 +1334,19 @@ export function createGarment3D(container, opts = {}) {
       velY *= 0.94;
       rotY += velY;
       if (spinKick > 0.001) { const s = spinKick * 0.12; rotY += s; spinKick -= s; }
-      const idle = performance.now() - lastInteract > 2500 || performance.now() < focusUntil;
+      const now = performance.now(), focusing = now < focusUntil;
+      const idle = now - lastInteract > 2500 || focusing;
       if (idle && !reduceMotion) {
         if (options.motion === 'spin') rotY += dt * 0.42;
-        else rotY += (swayCenter + Math.sin(t * 0.55) * 0.5 - rotY) * (performance.now() < focusUntil ? 0.07 : 0.02);
+        else {
+          // gentle sway around the chosen angle; it fades in after the customer lets go
+          const amp = focusing ? 0.5 : 0.35 * smooth(2500, 6000, now - lastInteract);
+          if (!focusing && swayPhase === null) swayPhase = t;
+          const sway = focusing ? Math.sin(t * 0.55) * 0.5 : Math.sin((t - (swayPhase ?? t)) * 0.55) * amp;
+          rotY += (swayCenter + sway - rotY) * (focusing ? 0.07 : 0.03);
+        }
         targetX += (baseTilt - targetX) * 0.03;
-      }
+      } else swayPhase = null;
     }
     // springy "pop" when the garment changes
     popV += (1 - pop) * 0.22;
@@ -1360,7 +1377,10 @@ export function createGarment3D(container, opts = {}) {
   }
 
   function resize() {
-    const w = container.clientWidth || 1, h = container.clientHeight || 1;
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return; // hidden (2D view): keep the last size instead of collapsing to 1px
+    const budget = handheld ? 1.3e6 : 2.4e6; // device pixels per frame
+    renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, handheld ? 1.5 : 2, Math.sqrt(budget / (w * h)))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.z = w / h < 0.85 ? 5.4 / (w / h / 0.85) : 5.4; // keep long sleeves in frame
