@@ -1060,14 +1060,13 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 @media (max-width: 760px) {
   /* phones: the thin top bar (email / Instagram) scrolls away, only the main header stays pinned */
   .hdr { top: -36px; }
-  #studio { padding-bottom: 150px; }
+  #studio { padding-bottom: 150px; --stage-h: clamp(270px, 45svh, 440px); --dock-h: calc(98px + env(safe-area-inset-bottom)); }
   #studio .sec-head { margin-bottom: 20px; }
   #studio .studio { gap: 12px; grid-template-columns: minmax(0, 1fr); }
   #studio .studio > * { min-width: 0; }
 
   /* preview: pinned under the header while the panel below changes */
   .studio-stage {
-    --stage-h: clamp(270px, 45svh, 440px);
     position: sticky; top: 6px; z-index: 6; transition: top .3s var(--ease);
     height: var(--stage-h); min-height: 0;
     padding: 10px 10px 12px; border-radius: 20px;
@@ -1097,7 +1096,16 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
   .studio-stage.is-full .stage-tools { bottom: calc(26px + env(safe-area-inset-bottom)); }
 
   /* panel: only the active tab's step */
-  .studio-panel { padding: 4px 16px 14px; border-radius: 20px; min-height: 190px; }
+  /* panel fits between the pinned preview and the dock, with a gap; long panels scroll inside */
+  .studio-panel {
+    padding: 4px 16px 14px; border-radius: 20px; min-height: 160px;
+    max-height: calc(100svh - var(--stage-h) - var(--dock-h) - 6px - 12px - 16px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  html:has(.hdr:not(.is-hidden)) .studio-panel { max-height: calc(100svh - var(--stage-h) - var(--dock-h) - var(--hdr) - 4px - 12px - 16px); }
+  .drop { padding: 14px; gap: 14px; }
+  .drop-ic { width: 44px; height: 44px; }
+  .samples { gap: 8px; flex-wrap: wrap; }
   .studio-panel .step { display: none; border: 0; padding: 14px 0 4px; }
   .studio-panel .step.is-tab { display: block; animation: tabIn .32s var(--ease) both; }
   .studio-panel .step-h { font-size: 13px; margin-bottom: 12px; color: var(--mut); }
@@ -1138,4 +1146,28 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 @media (prefers-reduced-motion: reduce) {
   .studio-panel .step.is-tab { animation: none; }
   .studio-stage:not(.is-full) { top: calc(var(--hdr) + 4px) !important; } /* header never hides here */
+}
+
+/* "your own colour" swatch: rainbow ring around the picked colour, native colour picker on tap */
+.sw-opt--custom { cursor: pointer; }
+.sw--custom { position: relative; background: conic-gradient(from 0deg, #ff3b3b, #ffb300, #f5f528, #2bd45a, #1fb8ff, #3d5afe, #c03bff, #ff3b3b); box-shadow: none; }
+.sw--custom::before { content: '+'; position: absolute; inset: 7px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--ink); font-size: 18px; font-weight: 500; line-height: 1; }
+.sw-opt--custom.is-picked .sw--custom::before { content: ''; background: var(--c); box-shadow: 0 0 0 2px var(--surface); }
+.sw--custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.sw-opt--custom:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 760px) {
+  /* 6 base colours + "your own" in one row */
+  .sw-row--named { flex-wrap: nowrap; gap: 2px; }
+  .sw-row--named .sw-opt { flex: 1 1 0; width: auto; min-width: 0; padding: 6px 0 4px; }
+  .sw-row--named .sw-opt .sw { width: 32px; height: 32px; }
+}
+@media (max-width: 760px) {
+  /* logo tab: samples on one row under a short label */
+  .samples > span { flex-basis: 100%; font-size: 12.5px; }
+  .samples .sample { flex: 1 1 0; min-width: 0; height: 44px; }
+  .samples .sample img { max-height: 30px; }
+  .check { margin-top: 12px; }
+}
+@media (max-width: 380px) {
+  .stage-top h3 { display: none; } /* very narrow phones: the dock already names the garment */
 }

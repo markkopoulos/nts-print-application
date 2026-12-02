@@ -145,17 +145,41 @@ export function initStudio() {
   /* Each garment comes in its own base colours (catalog `colors`); only those are offered. */
   const colorWrap = $('#colorPicker');
   const colorIdx = key => C.colors.findIndex(c => c.key === key);
-  const garmentColors = (g = state.garment) => (C.garments[g].colors || C.colors.map(c => c.key)).map(colorIdx).filter(i => i >= 0);
+  const CUSTOM = colorIdx('custom');
+  const allowsCustom = (g = state.garment) => CUSTOM >= 0 && C.garments[g].custom !== false;
+  const baseColors = (g = state.garment) => (C.garments[g].colors || C.colors.filter(c => !c.custom).map(c => c.key)).map(colorIdx).filter(i => i >= 0);
+  const garmentColors = (g = state.garment) => baseColors(g).concat(allowsCustom(g) ? [CUSTOM] : []);
   function renderColors() {
-    colorWrap.innerHTML = garmentColors().map(i => {
+    colorWrap.innerHTML = baseColors().map(i => {
       const col = C.colors[i];
       return `<button type="button" class="sw-opt${i === state.colorIndex ? ' is-active' : ''}" data-index="${i}" aria-pressed="${i === state.colorIndex}">
         <span class="sw${col.light ? ' sw--light' : ''}" style="--c:${col.hex}"></span><small>${pick(col.name)}</small></button>`;
-    }).join('');
+    }).join('') + (allowsCustom() ? customOption() : '');
+  }
+  /* "your own colour": the native colour picker (works on iOS/Android too) */
+  function customOption() {
+    const col = C.colors[CUSTOM], on = state.colorIndex === CUSTOM;
+    return `<label class="sw-opt sw-opt--custom${on ? ' is-active' : ''}${col.picked ? ' is-picked' : ''}" data-custom>
+        <span class="sw sw--custom" style="--c:${col.hex}"><input type="color" value="${col.hex}" aria-label="${t('studio.customColor')}"></span>
+        <small>${col.picked ? col.hex.toUpperCase() : t('studio.customColor')}</small></label>`;
   }
   colorWrap.addEventListener('click', e => {
     const b = e.target.closest('[data-index]');
     if (b) setColor(+b.dataset.index);
+  });
+  colorWrap.addEventListener('input', e => {
+    if (e.target.type !== 'color') return;
+    const hex = e.target.value, col = C.colors[CUSTOM];
+    const [r, g, b] = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+    Object.assign(col, {
+      hex, picked: true, light: 0.2126 * r + 0.7152 * g + 0.0722 * b > 165,
+      name: { el: `Δικό σας χρώμα ${hex.toUpperCase()}`, en: `Your colour ${hex.toUpperCase()}` }
+    });
+    const opt = e.target.closest('[data-custom]');
+    opt.classList.add('is-picked');
+    opt.querySelector('.sw').style.setProperty('--c', hex);
+    opt.querySelector('small').textContent = hex.toUpperCase();
+    setColor(CUSTOM);
   });
 
   function paintArt() {
@@ -168,6 +192,7 @@ export function initStudio() {
     state.colorIndex = i;
     const col = C.colors[i];
     $$('[data-index]', colorWrap).forEach(s => { const on = +s.dataset.index === i; s.classList.toggle('is-active', on); s.setAttribute('aria-pressed', on); });
+    $('[data-custom]', colorWrap)?.classList.toggle('is-active', i === CUSTOM);
     $('#colorName').textContent = pick(col.name);
     paintArt();
     stage.classList.toggle('on-light', !!col.light);
@@ -243,7 +268,7 @@ export function initStudio() {
       <button type="button" class="gp" data-garment="${k}" aria-pressed="false">
         <img src="${g.svg}" alt="" loading="lazy" decoding="async">
         <span data-i18n-cat="garments.${k}.label">${pick(g.label)}</span>
-        <i class="gp-dots" aria-hidden="true">${garmentColors(k).map(i => `<b style="--c:${C.colors[i].hex}"${C.colors[i].light ? ' class="lt"' : ''}></b>`).join('')}</i>
+        <i class="gp-dots" aria-hidden="true">${baseColors(k).map(i => `<b style="--c:${C.colors[i].hex}"${C.colors[i].light ? ' class="lt"' : ''}></b>`).join('')}</i>
       </button>`).join('')}</div>`).join('');
   picker.addEventListener('click', e => {
     const b = e.target.closest('[data-garment]');

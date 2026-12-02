@@ -8,6 +8,7 @@
  *
  * Garment artwork lives in assets/apparel (built by tools/apparel/build.mjs, 600 x 650 viewBox).
  * colors:      keys from `colors` below — the base colours that garment comes in (first = default)
+ * custom:      false = no "your own colour" option (hi-vis must stay in safety colours)
  * group:       which row of the garment picker it sits in (see `groups`)
  * printBounds: printable area as % of the garment artwork
  * placements:  every print position the Mockup Studio offers for that garment (first = default).
@@ -160,6 +161,7 @@ window.CATALOG = {
       svg: 'assets/apparel/hivisTee.svg',
       svgBack: 'assets/apparel/hivisTee-back.svg',
       colors: ['hiYellow', 'hiOrange'],
+      custom: false,
       has3d: true,
       placements: {
         front: { side: 'front', bounds: { top: 19, left: 38.7, width: 22.6, height: 42 }, scale: 0.7 },
@@ -175,6 +177,7 @@ window.CATALOG = {
       svg: 'assets/apparel/hivisVest.svg',
       svgBack: 'assets/apparel/hivisVest-back.svg',
       colors: ['hiYellow', 'hiOrange'],
+      custom: false,
       has3d: true,
       placements: {
         chest: { side: 'front', bounds: { top: 31, left: 53, width: 7.5, height: 9 }, scale: 0.9 },
@@ -221,7 +224,9 @@ window.CATALOG = {
     { key: 'royal', name: { el: 'Μπλε Royal', en: 'Royal blue' }, hex: '#1f45c9' },
     { key: 'grey', name: { el: 'Γκρι', en: 'Grey' }, hex: '#8b8e93', light: true },
     { key: 'hiYellow', name: { el: 'Κίτρινο φωσφοριζέ', en: 'Hi-vis yellow' }, hex: '#e3f01f', light: true },
-    { key: 'hiOrange', name: { el: 'Πορτοκαλί φωσφοριζέ', en: 'Hi-vis orange' }, hex: '#ff6b1a' }
+    { key: 'hiOrange', name: { el: 'Πορτοκαλί φωσφοριζέ', en: 'Hi-vis orange' }, hex: '#ff6b1a' },
+    /* the customer's own colour: picked in the studio, hex + name filled in at runtime (keep last) */
+    { key: 'custom', custom: true, picked: false, name: { el: 'Δικό σας χρώμα', en: 'Your colour' }, hex: '#7b1e33' }
   ],
 
   /* print positions shown in the studio; pos = index into `positions` below (quote form) */
