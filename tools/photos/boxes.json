@@ -1,0 +1,764 @@
+{
+ "poloLong": {
+  "black": {
+   "sheet": "poloLong.png",
+   "views": [
+    [
+     15,
+     192,
+     211,
+     450
+    ],
+    [
+     213,
+     191,
+     396,
+     446
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "navy": {
+   "sheet": "poloLong.png",
+   "views": [
+    [
+     1041,
+     192,
+     1233,
+     450
+    ],
+    [
+     1235,
+     191,
+     1421,
+     446
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "khaki": {
+   "sheet": "poloLong.png",
+   "views": [
+    [
+     14,
+     631,
+     210,
+     889
+    ],
+    [
+     212,
+     630,
+     397,
+     885
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "royal": {
+   "sheet": "poloLong.png",
+   "views": [
+    [
+     523,
+     632,
+     716,
+     888
+    ],
+    [
+     722,
+     630,
+     908,
+     885
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "grey": {
+   "sheet": "poloLong.png",
+   "views": [
+    [
+     1039,
+     632,
+     1233,
+     889
+    ],
+    [
+     1235,
+     630,
+     1420,
+     885
+    ]
+   ],
+   "bg": "sheet"
+  }
+ },
+ "polo": {
+  "black": {
+   "sheet": "polo.png",
+   "views": [
+    [
+     13,
+     157,
+     215,
+     445
+    ],
+    [
+     217,
+     158,
+     399,
+     445
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "navy": {
+   "sheet": "polo.png",
+   "views": [
+    [
+     1036,
+     160,
+     1233,
+     446
+    ],
+    [
+     1235,
+     161,
+     1418,
+     446
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "khaki": {
+   "sheet": "polo.png",
+   "views": [
+    [
+     16,
+     600,
+     215,
+     885
+    ],
+    [
+     217,
+     601,
+     400,
+     885
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "royal": {
+   "sheet": "polo.png",
+   "views": [
+    [
+     525,
+     600,
+     721,
+     884
+    ],
+    [
+     723,
+     601,
+     905,
+     885
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "grey": {
+   "sheet": "polo.png",
+   "views": [
+    [
+     1036,
+     600,
+     1233,
+     885
+    ],
+    [
+     1235,
+     601,
+     1418,
+     885
+    ]
+   ],
+   "bg": "sheet"
+  }
+ },
+ "longsleeve": {
+  "black": {
+   "sheet": "longsleeve.png",
+   "views": [
+    [
+     18,
+     217,
+     207,
+     461
+    ],
+    [
+     214,
+     217,
+     396,
+     460
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "navy": {
+   "sheet": "longsleeve.png",
+   "views": [
+    [
+     1038,
+     216,
+     1225,
+     460
+    ],
+    [
+     1227,
+     216,
+     1410,
+     461
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "khaki": {
+   "sheet": "longsleeve.png",
+   "views": [
+    [
+     21,
+     667,
+     208,
+     910
+    ],
+    [
+     213,
+     666,
+     395,
+     908
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "royal": {
+   "sheet": "longsleeve.png",
+   "views": [
+    [
+     532,
+     666,
+     717,
+     903
+    ],
+    [
+     722,
+     665,
+     903,
+     902
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "grey": {
+   "sheet": "longsleeve.png",
+   "views": [
+    [
+     1041,
+     665,
+     1228,
+     909
+    ],
+    [
+     1230,
+     666,
+     1411,
+     909
+    ]
+   ],
+   "bg": "sheet"
+  }
+ },
+ "hoodie": {
+  "black": {
+   "sheet": "hoodie.png",
+   "views": [
+    [
+     19,
+     214,
+     210,
+     466
+    ],
+    [
+     212,
+     216,
+     391,
+     466
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "navy": {
+   "sheet": "hoodie.png",
+   "views": [
+    [
+     1035,
+     214,
+     1221,
+     466
+    ],
+    [
+     1223,
+     216,
+     1401,
+     465
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "khaki": {
+   "sheet": "hoodie.png",
+   "views": [
+    [
+     22,
+     654,
+     210,
+     899
+    ],
+    [
+     213,
+     656,
+     390,
+     899
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "royal": {
+   "sheet": "hoodie.png",
+   "views": [
+    [
+     532,
+     655,
+     715,
+     899
+    ],
+    [
+     721,
+     656,
+     897,
+     899
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "grey": {
+   "sheet": "hoodie.png",
+   "views": [
+    [
+     1040,
+     655,
+     1223,
+     899
+    ],
+    [
+     1226,
+     656,
+     1402,
+     899
+    ]
+   ],
+   "bg": "sheet"
+  }
+ },
+ "sweatshirt": {
+  "black": {
+   "sheet": "sweatshirt.png",
+   "views": [
+    [
+     17,
+     241,
+     204,
+     468
+    ],
+    [
+     208,
+     240,
+     393,
+     463
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "navy": {
+   "sheet": "sweatshirt.png",
+   "views": [
+    [
+     1035,
+     240,
+     1223,
+     468
+    ],
+    [
+     1225,
+     240,
+     1412,
+     463
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "khaki": {
+   "sheet": "sweatshirt.png",
+   "views": [
+    [
+     17,
+     676,
+     203,
+     901
+    ],
+    [
+     210,
+     674,
+     393,
+     899
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "royal": {
+   "sheet": "sweatshirt.png",
+   "views": [
+    [
+     529,
+     675,
+     714,
+     893
+    ],
+    [
+     721,
+     674,
+     902,
+     893
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "grey": {
+   "sheet": "sweatshirt.png",
+   "views": [
+    [
+     1035,
+     675,
+     1220,
+     901
+    ],
+    [
+     1227,
+     675,
+     1411,
+     903
+    ]
+   ],
+   "bg": "sheet"
+  }
+ },
+ "tshirt": {
+  "black": {
+   "sheet": "tshirt.png",
+   "views": [
+    [
+     20,
+     222,
+     203,
+     461
+    ],
+    [
+     212,
+     220,
+     391,
+     461
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "navy": {
+   "sheet": "tshirt.png",
+   "views": [
+    [
+     1041,
+     222,
+     1224,
+     461
+    ],
+    [
+     1234,
+     220,
+     1414,
+     461
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "khaki": {
+   "sheet": "tshirt.png",
+   "views": [
+    [
+     21,
+     665,
+     203,
+     903
+    ],
+    [
+     212,
+     662,
+     391,
+     903
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "royal": {
+   "sheet": "tshirt.png",
+   "views": [
+    [
+     532,
+     665,
+     714,
+     902
+    ],
+    [
+     724,
+     662,
+     904,
+     902
+    ]
+   ],
+   "bg": "sheet"
+  },
+  "grey": {
+   "sheet": "tshirt.png",
+   "views": [
+    [
+     1042,
+     665,
+     1225,
+     903
+    ],
+    [
+     1236,
+     662,
+     1416,
+     903
+    ]
+   ],
+   "bg": "sheet"
+  }
+ },
+ "zipHoodie": {
+  "black": {
+   "sheet": "overview.webp",
+   "views": [
+    [
+     784,
+     324,
+     920,
+     494
+    ],
+    [
+     927,
+     324,
+     1056,
+     494
+    ]
+   ],
+   "bg": "white"
+  }
+ },
+ "zipJacket": {
+  "black": {
+   "sheet": "overview.webp",
+   "views": [
+    [
+     1167,
+     325,
+     1299,
+     494
+    ],
+    [
+     1305,
+     324,
+     1436,
+     494
+    ]
+   ],
+   "bg": "white"
+  }
+ },
+ "hivisTee": {
+  "hiYellow": {
+   "sheet": "overview.webp",
+   "views": [
+    [
+     17,
+     605,
+     154,
+     767
+    ],
+    [
+     154,
+     605,
+     288,
+     765
+    ]
+   ],
+   "bg": "white"
+  },
+  "hiOrange": {
+   "sheet": "overview.webp",
+   "views": [
+    [
+     405,
+     605,
+     541,
+     765
+    ],
+    [
+     541,
+     605,
+     675,
+     765
+    ]
+   ],
+   "bg": "white"
+  }
+ },
+ "softshell": {
+  "black": {
+   "sheet": "overview.webp",
+   "views": [
+    [
+     610,
+     830,
+     754,
+     995
+    ],
+    [
+     766,
+     830,
+     908,
+     995
+    ]
+   ],
+   "bg": "white"
+  },
+  "navy": {
+   "sheet": "overview.webp",
+   "views": [
+    [
+     1079,
+     830,
+     1222,
+     995
+    ],
+    [
+     1234,
+     829,
+     1380,
+     995
+    ]
+   ],
+   "bg": "white"
+  }
+ },
+ "workVest": {
+  "black": {
+   "sheet": "vests.webp",
+   "views": [
+    [
+     16,
+     137,
+     208,
+     439
+    ],
+    [
+     212,
+     138,
+     385,
+     438
+    ]
+   ],
+   "bg": "alpha"
+  },
+  "navy": {
+   "sheet": "vests.webp",
+   "views": [
+    [
+     517,
+     137,
+     708,
+     439
+    ],
+    [
+     713,
+     137,
+     888,
+     438
+    ]
+   ],
+   "bg": "alpha"
+  },
+  "grey": {
+   "sheet": "vests.webp",
+   "views": [
+    [
+     1027,
+     137,
+     1218,
+     440
+    ],
+    [
+     1223,
+     137,
+     1398,
+     438
+    ]
+   ],
+   "bg": "alpha"
+  }
+ },
+ "hivisVest": {
+  "hiYellow": {
+   "sheet": "vests.webp",
+   "views": [
+    [
+     54,
+     615,
+     287,
+     949
+    ],
+    [
+     319,
+     618,
+     547,
+     949
+    ]
+   ],
+   "bg": "alpha"
+  },
+  "hiOrange": {
+   "sheet": "vests.webp",
+   "views": [
+    [
+     800,
+     615,
+     1034,
+     950
+    ],
+    [
+     1066,
+     618,
+     1300,
+     951
+    ]
+   ],
+   "bg": "alpha"
+  }
+ }
+}

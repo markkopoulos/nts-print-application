@@ -10,7 +10,8 @@
  * colors:      keys from `colors` below — the base colours that garment comes in (first = default)
  * custom:      false = no "your own colour" option (hi-vis must stay in safety colours)
  * photo:       product photos for the 2D preview: <photo>-<colour>-<front|back>.webp per base colour plus
- *              <photo>-shade-<side>.webp (shading map, tinted live for "your own colour"). Built by tools/photos.
+ *              <photo>-shade-<side>.webp (shading map, tinted live for "your own colour"). Built by tools/photos
+ *              (1200 x 1300, same proportions as the drawn artwork).
  * group:       which row of the garment picker it sits in (see `groups`)
  * printBounds: printable area as % of the garment artwork
  * placements:  every print position the Mockup Studio offers for that garment (first = default).
@@ -138,6 +139,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/zipHoodie.svg',
       svgBack: 'assets/apparel/zipHoodie-back.svg',
+      photo: 'assets/photos/zipHoodie',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
@@ -153,6 +155,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/zipJacket.svg',
       svgBack: 'assets/apparel/zipJacket-back.svg',
+      photo: 'assets/photos/zipJacket',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
@@ -168,6 +171,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/hivisTee.svg',
       svgBack: 'assets/apparel/hivisTee-back.svg',
+      photo: 'assets/photos/hivisTee',
       colors: ['hiYellow', 'hiOrange'],
       custom: false,
       has3d: true,
@@ -184,6 +188,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/hivisVest.svg',
       svgBack: 'assets/apparel/hivisVest-back.svg',
+      photo: 'assets/photos/hivisVest',
       colors: ['hiYellow', 'hiOrange'],
       custom: false,
       has3d: true,
@@ -199,6 +204,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/workVest.svg',
       svgBack: 'assets/apparel/workVest-back.svg',
+      photo: 'assets/photos/workVest',
       colors: ['black', 'navy', 'grey'],
       has3d: true,
       placements: {
@@ -213,6 +219,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/softshell.svg',
       svgBack: 'assets/apparel/softshell-back.svg',
+      photo: 'assets/photos/softshell',
       colors: ['black', 'navy'],
       has3d: true,
       placements: {
