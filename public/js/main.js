@@ -6,6 +6,7 @@ import { initMotion, flipLayout } from './motion.js';
 import { initAnalytics } from './analytics.js';
 import { initReviews } from './reviews.js';
 import { initGallery } from './gallery.js';
+import { initStudioMobile } from './studio-mobile.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -26,6 +27,7 @@ $$('.nav a').forEach(a => a.addEventListener('click', () => header.classList.rem
 
 /* Studio + forms */
 const studio = initStudio();
+initStudioMobile(studio);
 initQuote(studio);
 initContact();
 initLogin();

@@ -1051,3 +1051,91 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
   #studio .art-wrap { width: min(100%, 640px, calc((100vh - var(--hdr) - 260px) * 600 / 650)); }
   #studio .studio-panel { padding: 10px 32px 30px; }
 }
+
+/* =====================================================================
+   Mockup Studio on phones: app-style editor (studio-mobile.js)
+   preview pinned on top · one panel at a time · fixed dock with tabs + quote
+   ===================================================================== */
+.studio-dock, .stage-tools, .gp-chips { display: none; }
+@media (max-width: 760px) {
+  /* phones: the thin top bar (email / Instagram) scrolls away, only the main header stays pinned */
+  .hdr { top: -36px; }
+  #studio { padding-bottom: 150px; }
+  #studio .sec-head { margin-bottom: 20px; }
+  #studio .studio { gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  #studio .studio > * { min-width: 0; }
+
+  /* preview: pinned under the header while the panel below changes */
+  .studio-stage {
+    --stage-h: clamp(270px, 45svh, 440px);
+    position: sticky; top: 6px; z-index: 6; transition: top .3s var(--ease);
+    height: var(--stage-h); min-height: 0;
+    padding: 10px 10px 12px; border-radius: 20px;
+  }
+  /* the header hides while scrolling down: the preview takes the top of the screen, and moves under it when it returns */
+  html:has(.hdr:not(.is-hidden)) .studio-stage:not(.is-full) { top: calc(var(--hdr) + 4px); }
+  .stage-top { flex-direction: row; align-items: center; gap: 8px; }
+  .stage-top > div:first-child { min-width: 0; flex: 1; }
+  .stage-top h3 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #garmentSpec, .stage-bottom { display: none; }
+  .stage-ctrls { flex-wrap: nowrap; gap: 6px; justify-content: flex-end; }
+  .stage-ctrls .seg { padding: 3px; }
+  .stage-ctrls .seg-btn { height: 28px; padding: 0 9px; font-size: 12px; }
+  .stage-2d, .stage-3d { margin: 8px 0 0; min-height: 0; flex: 1; }
+  .stage-2d { padding: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  /* garment fits the pinned box: box height minus the top bar and paddings */
+  .art-wrap { height: calc(var(--stage-h) - 62px); width: auto; max-width: 100%; touch-action: pan-y; }
+  .studio-stage.is-full { --stage-h: 100svh; }
+  .stage-tools { display: flex; gap: 8px; position: absolute; right: 18px; bottom: 20px; z-index: 4; }
+  .stage-tool { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: var(--glass); border: 1px solid var(--line-2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .35); }
+  .stage-tool:active { transform: scale(.94); }
+  .stage-tool .ic-close, .studio-stage.is-full .stage-tool .ic-open { display: none; }
+  .studio-stage.is-full .stage-tool .ic-close { display: block; }
+
+  /* full-screen preview */
+  .studio-stage.is-full { position: fixed; inset: 0; top: 0; z-index: 300; height: 100svh; border-radius: 0; padding: calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); }
+  .studio-stage.is-full .stage-tools { bottom: calc(26px + env(safe-area-inset-bottom)); }
+
+  /* panel: only the active tab's step */
+  .studio-panel { padding: 4px 16px 14px; border-radius: 20px; min-height: 190px; }
+  .studio-panel .step { display: none; border: 0; padding: 14px 0 4px; }
+  .studio-panel .step.is-tab { display: block; animation: tabIn .32s var(--ease) both; }
+  .studio-panel .step-h { font-size: 13px; margin-bottom: 12px; color: var(--mut); }
+  .studio-panel .step-h b, .studio-panel .step-help:not(#embNote) { display: none; }
+  .panel-actions { display: none; }
+
+  /* garments: group chips + one swipe row */
+  .gp-chips { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+  .gp-chips::-webkit-scrollbar, .garment-picker::-webkit-scrollbar { display: none; }
+  .gp-chips .chip-btn { flex: none; height: 32px; font-size: 12.5px; }
+  .garment-picker { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; scroll-padding-inline: 16px; }
+  .gp-row { display: contents; }
+  .gp-group { display: none; }
+  .gp { flex: 0 0 94px; scroll-snap-align: start; min-height: 112px; }
+
+  /* dock: summary + quote, then the tab bar */
+  .studio-dock {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    background: var(--glass); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    border-top: 1px solid var(--line); box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, .35);
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: translateY(110%); transition: transform .38s var(--ease); pointer-events: none;
+  }
+  .studio-dock.is-on { transform: none; pointer-events: auto; }
+  .dock-cta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 14px 3px; }
+  .dock-sum { font-size: 12.5px; color: var(--ink-2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock-cta .btn { flex: none; height: 34px; padding: 0 16px; font-size: 13px; }
+  .dock-tabs { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 4px 4px; }
+  .dock-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 3px; font-size: 10.5px; font-weight: 500; color: var(--mut); border-radius: 12px; position: relative; transition: color .2s; }
+  .dock-tab svg { transition: transform .25s var(--ease); }
+  .dock-tab.is-active { color: var(--brand); }
+  .dock-tab.is-active svg { transform: translateY(-1px) scale(1.06); }
+  .dock-tab.is-active::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--brand); }
+  .dock-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  .dock-on .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
+}
+@keyframes tabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .studio-panel .step.is-tab { animation: none; }
+  .studio-stage:not(.is-full) { top: calc(var(--hdr) + 4px) !important; } /* header never hides here */
+}
