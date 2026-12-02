@@ -53,11 +53,17 @@ export function initQuote(studio) {
   /** only the base colours the chosen garment comes in */
   function filterColors() {
     const g = C.garments[F('garment').value];
-    const allowed = new Set((g && g.colors) || C.colors.map(c => c.key));
+    const allowed = new Set((g && g.colors) || C.colors.filter(c => !c.custom).map(c => c.key));
     let lost = false;
     $$('.sw-radio', cWrap).forEach((l, i) => {
-      const off = !allowed.has(C.colors[i].key);
+      const col = C.colors[i];
+      const off = col.custom ? !(col.picked && g && g.custom !== false) : !allowed.has(col.key);
       l.hidden = off;
+      if (col.custom) {
+        l.querySelector('span').style.setProperty('--c', col.hex);
+        l.title = pick(col.name);
+        l.querySelector('input').setAttribute('aria-label', pick(col.name));
+      }
       if (off && l.querySelector('input').checked) lost = true;
     });
     if (lost || !F('color').value) {
