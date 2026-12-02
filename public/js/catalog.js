@@ -9,6 +9,8 @@
  * Garment artwork lives in assets/apparel (built by tools/apparel/build.mjs, 600 x 650 viewBox).
  * colors:      keys from `colors` below — the base colours that garment comes in (first = default)
  * custom:      false = no "your own colour" option (hi-vis must stay in safety colours)
+ * photo:       product photos for the 2D preview: <photo>-<colour>-<front|back>.webp per base colour plus
+ *              <photo>-shade-<side>.webp (shading map, tinted live for "your own colour"). Built by tools/photos.
  * group:       which row of the garment picker it sits in (see `groups`)
  * printBounds: printable area as % of the garment artwork
  * placements:  every print position the Mockup Studio offers for that garment (first = default).
@@ -34,13 +36,14 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/tshirt.svg',
       svgBack: 'assets/apparel/tshirt-back.svg',
+      photo: 'assets/photos/tshirt',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
         front: { side: 'front', bounds: { top: 24, left: 32, width: 36, height: 42 }, scale: 0.62 },
         chest: { side: 'front', bounds: { top: 25, left: 55, width: 13, height: 12 }, scale: 0.9 },
         back: { side: 'back', bounds: { top: 20, left: 32, width: 36, height: 46 }, scale: 0.7 },
-        sleeve: { side: 'front', bounds: { top: 23.5, left: 75, width: 10, height: 8 }, scale: 0.85, rotate: 40 }
+        sleeve: { side: 'front', bounds: { top: 23, left: 75, width: 9.5, height: 8 }, scale: 0.85, rotate: 14 }
       }
     },
     longsleeve: {
@@ -50,6 +53,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/longsleeve.svg',
       svgBack: 'assets/apparel/longsleeve-back.svg',
+      photo: 'assets/photos/longsleeve',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
@@ -66,13 +70,14 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/polo.svg',
       svgBack: 'assets/apparel/polo-back.svg',
+      photo: 'assets/photos/polo',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
-        chest: { side: 'front', bounds: { top: 25, left: 55, width: 13, height: 12 }, scale: 0.9 },
-        front: { side: 'front', bounds: { top: 37, left: 32, width: 36, height: 32 }, scale: 0.6 },
+        chest: { side: 'front', bounds: { top: 25, left: 56, width: 12, height: 11 }, scale: 0.9 },
+        front: { side: 'front', bounds: { top: 38, left: 33, width: 34, height: 28 }, scale: 0.6 },
         back: { side: 'back', bounds: { top: 20, left: 32, width: 36, height: 46 }, scale: 0.7 },
-        sleeve: { side: 'front', bounds: { top: 23.5, left: 75, width: 10, height: 8 }, scale: 0.85, rotate: 40 }
+        sleeve: { side: 'front', bounds: { top: 22.5, left: 75, width: 9.5, height: 8 }, scale: 0.85, rotate: 12 }
       }
     },
     poloLong: {
@@ -82,11 +87,12 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/poloLong.svg',
       svgBack: 'assets/apparel/poloLong-back.svg',
+      photo: 'assets/photos/poloLong',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
-        chest: { side: 'front', bounds: { top: 25, left: 55, width: 13, height: 12 }, scale: 0.9 },
-        front: { side: 'front', bounds: { top: 37, left: 32, width: 36, height: 32 }, scale: 0.6 },
+        chest: { side: 'front', bounds: { top: 25, left: 56, width: 12, height: 11 }, scale: 0.9 },
+        front: { side: 'front', bounds: { top: 38, left: 33, width: 34, height: 30 }, scale: 0.6 },
         back: { side: 'back', bounds: { top: 20, left: 32, width: 36, height: 46 }, scale: 0.7 },
         sleeve: { side: 'front', bounds: { top: 33, left: 75.3, width: 8, height: 12 }, scale: 0.85, rotate: -4 }
       }
@@ -98,13 +104,14 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/hoodie.svg',
       svgBack: 'assets/apparel/hoodie-back.svg',
+      photo: 'assets/photos/hoodie',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
-        front: { side: 'front', bounds: { top: 30, left: 33, width: 34, height: 30 }, scale: 0.6 },
-        chest: { side: 'front', bounds: { top: 27, left: 57, width: 12, height: 11 }, scale: 0.9 },
-        back: { side: 'back', bounds: { top: 36, left: 33, width: 34, height: 34 }, scale: 0.75 },
-        sleeve: { side: 'front', bounds: { top: 34, left: 77, width: 8, height: 12 }, scale: 0.85, rotate: -4 }
+        front: { side: 'front', bounds: { top: 24, left: 33, width: 34, height: 32 }, scale: 0.6 },
+        chest: { side: 'front', bounds: { top: 23, left: 57, width: 11, height: 10 }, scale: 0.9 },
+        back: { side: 'back', bounds: { top: 27, left: 33, width: 34, height: 36 }, scale: 0.75 },
+        sleeve: { side: 'front', bounds: { top: 34, left: 75.5, width: 8.5, height: 12 }, scale: 0.85, rotate: -4 }
       }
     },
     sweatshirt: {
@@ -114,6 +121,7 @@ window.CATALOG = {
       spec: SPEC,
       svg: 'assets/apparel/sweatshirt.svg',
       svgBack: 'assets/apparel/sweatshirt-back.svg',
+      photo: 'assets/photos/sweatshirt',
       colors: ['black', 'white', 'navy', 'khaki', 'royal', 'grey'],
       has3d: true,
       placements: {
