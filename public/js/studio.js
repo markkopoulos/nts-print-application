@@ -183,6 +183,7 @@ export function initStudio() {
   });
 
   function paintArt() {
+    if (cfg().photo) { paintPhoto(); return; }
     const col = C.colors[state.colorIndex];
     $$('.garment-color-fill', art).forEach(el => (el.style.fill = col.hex));
     $$('.garment-color-stroke', art).forEach(el => (el.style.stroke = col.hex));
@@ -205,12 +206,66 @@ export function initStudio() {
     if (side === 'back' && !hasBack()) side = 'front';
     state.side = side;
     $$('#sideToggle [data-side]').forEach(b => b.classList.toggle('is-active', b.dataset.side === side));
+    if (cfg().photo) {
+      // product photo preview
+      art.classList.add('is-photo');
+      if (!$('.photo-img', art)) art.innerHTML = '<img class="photo-img" alt="" decoding="async">';
+      await paintPhoto();
+      if (state.side !== side) return;
+      layoutAreas();
+      return;
+    }
+    art.classList.remove('is-photo');
     const url = side === 'back' ? cfg().svgBack : cfg().svg;
     const svg = await loadSvg(url);
     if (state.side !== side) return; // another switch happened meanwhile
     art.innerHTML = svg;
     paintArt();
     layoutAreas();
+  }
+
+  /* ---------- Product photos ----------
+   * Base colours use the real photo of that colour. "Your own colour" tints the shading map
+   * (taken from the grey photo: 128 = flat cloth, darker = folds, lighter = highlights). */
+  const tintCache = new Map();
+  async function tintedPhoto(base, side, hex) {
+    const id = `${base}|${side}|${hex}`;
+    if (tintCache.has(id)) return tintCache.get(id);
+    const job = loadImage(`${base}-shade-${side}.webp`).then(im => {
+      const c = document.createElement('canvas');
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(im, 0, 0);
+      const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+      const col = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+      for (let i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        const s = d[i] / 128;
+        for (let ch = 0; ch < 3; ch++) {
+          d[i + ch] = s <= 1 ? col[ch] * s : col[ch] + (255 - col[ch]) * Math.min(1, (s - 1) * 0.7);
+        }
+      }
+      g.putImageData(img, 0, 0);
+      return c.toDataURL('image/webp', 0.9);
+    });
+    tintCache.set(id, job);
+    if (tintCache.size > 16) tintCache.delete(tintCache.keys().next().value);
+    return job;
+  }
+  function photoSrc(side = state.side) {
+    const base = cfg().photo, col = C.colors[state.colorIndex];
+    return col.custom ? tintedPhoto(base, side, col.hex) : Promise.resolve(`${base}-${col.key}-${side}.webp`);
+  }
+  async function paintPhoto() {
+    const img = $('.photo-img', art);
+    if (!img) return;
+    const want = `${cfg().photo}|${state.side}|${state.colorIndex}|${C.colors[state.colorIndex].hex}`;
+    img.dataset.want = want;
+    const src = await photoSrc();
+    if (img.dataset.want !== want) return; // a newer colour/side was picked meanwhile
+    if (img.getAttribute('src') === src) return;
+    await new Promise(res => { const pre = new Image(); pre.onload = pre.onerror = res; pre.src = src; });
+    if (img.dataset.want === want) img.src = src;
   }
   $$('#sideToggle [data-side]').forEach(b => b.addEventListener('click', () => {
     const side = b.dataset.side;
@@ -266,7 +321,7 @@ export function initStudio() {
     ${grp.key ? `<p class="gp-group" data-i18n-cat="groups.${gi}.label">${pick(grp.label)}</p>` : ''}
     <div class="gp-row">${Object.entries(C.garments).filter(([, g]) => !grp.key || g.group === grp.key).map(([k, g]) => `
       <button type="button" class="gp" data-garment="${k}" aria-pressed="false">
-        <img src="${g.svg}" alt="" loading="lazy" decoding="async">
+        <img src="${g.photo ? `${g.photo}-grey-front.webp` : g.svg}" alt="" loading="lazy" decoding="async"${g.photo ? ' class="is-photo"' : ''}>
         <span data-i18n-cat="garments.${k}.label">${pick(g.label)}</span>
         <i class="gp-dots" aria-hidden="true">${baseColors(k).map(i => `<b style="--c:${C.colors[i].hex}"${C.colors[i].light ? ' class="lt"' : ''}></b>`).join('')}</i>
       </button>`).join('')}</div>`).join('');
@@ -540,8 +595,15 @@ export function initStudio() {
   }
 
   async function drawSide(g, side, ox, W, H) {
-    const url = await sideSvgUrl(side);
-    try { g.drawImage(await loadImage(url), ox, 0, W, H); } finally { URL.revokeObjectURL(url); }
+    if (cfg().photo) {
+      g.save();
+      g.shadowColor = 'rgba(22, 23, 43, .16)'; g.shadowBlur = W / 40; g.shadowOffsetY = W / 50;
+      g.drawImage(await loadImage(await photoSrc(side)), ox, 0, W, H);
+      g.restore();
+    } else {
+      const url = await sideSvgUrl(side);
+      try { g.drawImage(await loadImage(url), ox, 0, W, H); } finally { URL.revokeObjectURL(url); }
+    }
     const pls = placements();
     for (const key of KEYS) {
       const c = pls[key], p = state.pl[key];
