@@ -1067,12 +1067,12 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 
   /* preview: pinned under the header while the panel below changes */
   .studio-stage {
-    position: sticky; top: 6px; z-index: 6; transition: top .3s var(--ease);
+    position: sticky; top: 6px; z-index: 6;
     height: var(--stage-h); min-height: 0;
     padding: 10px 10px 12px; border-radius: 20px;
   }
-  /* the header hides while scrolling down: the preview takes the top of the screen, and moves under it when it returns */
-  html:has(.hdr:not(.is-hidden)) .studio-stage:not(.is-full) { top: calc(var(--hdr) + 4px); }
+  /* while the studio is being edited the header stays tucked away (studio-mobile.js), so nothing jumps */
+  html.studio-on .hdr:not(.menu-open) { transform: translateY(-100%); }
   .stage-top { flex-direction: row; align-items: center; gap: 8px; }
   .stage-top > div:first-child { min-width: 0; flex: 1; }
   .stage-top h3 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1099,15 +1099,14 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
   /* panel fits between the pinned preview and the dock, with a gap; long panels scroll inside */
   .studio-panel {
     padding: 4px 16px 14px; border-radius: 20px; min-height: 160px;
-    max-height: calc(100svh - var(--stage-h) - var(--dock-h) - 6px - 12px - 16px);
+    max-height: calc(100svh - var(--stage-h) - var(--dock-h) - 6px - 12px - 16px); /* refined by studio-mobile.js */
     overflow-y: auto; overscroll-behavior: contain;
   }
-  html:has(.hdr:not(.is-hidden)) .studio-panel { max-height: calc(100svh - var(--stage-h) - var(--dock-h) - var(--hdr) - 4px - 12px - 16px); }
   .drop { padding: 14px; gap: 14px; }
   .drop-ic { width: 44px; height: 44px; }
   .samples { gap: 8px; flex-wrap: wrap; }
   .studio-panel .step { display: none; border: 0; padding: 14px 0 4px; }
-  .studio-panel .step.is-tab { display: block; animation: tabIn .32s var(--ease) both; }
+  .studio-panel .step.is-tab { display: block; animation: tabIn .22s var(--ease) both; }
   .studio-panel .step-h { font-size: 13px; margin-bottom: 12px; color: var(--mut); }
   .studio-panel .step-h b, .studio-panel .step-help:not(#embNote) { display: none; }
   .panel-actions { display: none; }
@@ -1145,7 +1144,6 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 @keyframes tabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .studio-panel .step.is-tab { animation: none; }
-  .studio-stage:not(.is-full) { top: calc(var(--hdr) + 4px) !important; } /* header never hides here */
 }
 
 /* "your own colour" swatch: rainbow ring around the picked colour, native colour picker on tap */
@@ -1171,3 +1169,18 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 @media (max-width: 380px) {
   .stage-top h3 { display: none; } /* very narrow phones: the dock already names the garment */
 }
+
+/* hero card on phones: garment tabs across the card, colours on one row, hint underneath */
+@media (max-width: 640px) {
+  .hero-card { padding: 14px; border-radius: 24px; }
+  .hero-card-top .pill-live { display: none; }
+  .hero-card-top #heroGarments { width: 100%; }
+  .hero-card-top #heroGarments .seg-btn { flex: 1; padding: 0 4px; }
+  .hero-3d { height: clamp(300px, 82vw, 400px); }
+  .hero-card-bottom { flex-direction: column; gap: 10px; }
+  #heroDots { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 6px; padding: 0 4px; }
+  #heroDots .sw--sm { width: 30px; height: 30px; }
+  .hero-card-bottom .hint { font-size: 12px; }
+}
+:root[data-theme="dark"] #heroDots .sw:not(.sw--light) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #heroDots .sw:not(.sw--light) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); } }
