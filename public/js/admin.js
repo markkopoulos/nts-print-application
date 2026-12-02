@@ -468,26 +468,26 @@ function filterAndRenderLeads() {
 
     return `
       <tr class="lead-row" data-id="${lead.id}" style="--i:${Math.min(rowIndex, 12)}">
-        <td>
+        <td data-label="Κωδικός & Ημ/νία">
           <div class="id-badge">#${lead.id}</div>
           <div class="lead-date">${dateStr}</div>
         </td>
-        <td>
+        <td data-label="Πελάτης">
           <div class="customer-name">${escapeHtml(lead.name)}</div>
           ${companyHtml}
           ${contactsHtml}
         </td>
-        <td>${specsHtml}</td>
-        <td>${qtyHtml}</td>
-        <td style="text-align: center;">${previewHtml}</td>
-        <td>
+        <td data-label="Παραγγελία">${specsHtml}</td>
+        <td data-label="Ποσότητα / Μεγέθη">${qtyHtml}</td>
+        <td data-label="Mockup / Αρχεία" class="td-preview">${previewHtml}</td>
+        <td data-label="Κατάσταση">
           <select class="status-select ${lead.status || 'new'}" onchange="updateStatus('${lead.id}', this.value)">
             <option value="new" ${lead.status === 'new' ? 'selected' : ''}>Νέο</option>
             <option value="contacted" ${lead.status === 'contacted' ? 'selected' : ''}>Σε εξέλιξη</option>
             <option value="completed" ${lead.status === 'completed' ? 'selected' : ''}>Ολοκληρώθηκε</option>
           </select>
         </td>
-        <td>
+        <td class="td-actions">
           <div class="row-actions">
             <button type="button" class="icon-btn" title="Πλήρη στοιχεία" onclick="openLeadViewer('${lead.id}')">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
