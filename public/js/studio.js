@@ -450,6 +450,28 @@ export function initStudio() {
   wrap.addEventListener('pointerup', endDrag);
   wrap.addEventListener('pointercancel', endDrag);
 
+  // phones: pinch with two fingers anywhere on the preview to resize the active logo
+  const touches = new Map();
+  let pinch = null;
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  wrap.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2 && state.pl[state.active].enabled) {
+      endDrag();
+      pinch = { d: spread(), s: scaleOf(state.active) };
+    }
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) setScale(pinch.s * spread() / pinch.d);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => wrap.addEventListener(ev, e => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch = null;
+  }));
+
   /* ---------- 3D ---------- */
   function syncPrint(key) {
     if (!g3d) return;
