@@ -22,8 +22,6 @@ export function initStudioMobile(studio) {
   const tabs = $$('.dock-tab', dock);
 
   /* ---------- tabs: one panel at a time ---------- */
-  // pinned header height on phones (the thin top bar scrolls away)
-  const hdrH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 66;
   function show(key, { scroll = false } = {}) {
     steps.forEach(s => s.classList.toggle('is-tab', s.dataset.tab === key));
     tabs.forEach(b => {
@@ -35,9 +33,7 @@ export function initStudioMobile(studio) {
     // bring the whole editor into view (preview on top, panel below)
     if (scroll && mq.matches) {
       // scrolling down hides the header, so the preview can sit at the very top; scrolling up brings the header back
-      const base = editor.getBoundingClientRect().top + window.scrollY;
-      let top = base - 6;
-      if (top < window.scrollY && !$('.hdr').classList.contains('is-hidden')) top = base - hdrH() - 4;
+      const top = editor.getBoundingClientRect().top + window.scrollY - 6;
       if (Math.abs(window.scrollY - top) > 30) window.scrollTo({ top, behavior: 'smooth' });
     }
   }
@@ -60,7 +56,24 @@ export function initStudioMobile(studio) {
     dock.classList.toggle('is-on', on);
     dock.inert = !on;
     document.documentElement.classList.toggle('dock-on', on);
+    // while editing, the site header stays tucked away: nothing above the preview moves
+    document.documentElement.classList.toggle('studio-on', on);
+    fit();
   };
+
+  /* panel height = what is really left between the pinned preview and the dock (iOS toolbars included) */
+  const panel = $('.studio-panel', section);
+  function fit() {
+    if (!mq.matches) { panel.style.maxHeight = ''; return; }
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const free = vh - 6 - stage.offsetHeight - 12 - dock.offsetHeight - 16;
+    panel.style.maxHeight = Math.max(150, Math.round(free)) + 'px';
+  }
+  let fitRaf = 0;
+  const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fit); };
+  window.addEventListener('resize', refit);
+  window.visualViewport?.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', refit);
   new IntersectionObserver(([e]) => { inView = e.isIntersecting; syncDock(); }, { rootMargin: '0px 0px -30% 0px' }).observe(editor);
   mq.addEventListener('change', () => { syncDock(); if (!mq.matches) setFull(false); });
 
