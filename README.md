@@ -34,7 +34,7 @@
     3. Αναλυτική κατανομή μεγεθών & ποσοτήτων (XS, S, M, L, XL, XXL, 3XL) με αυτόματο υπολογισμό συνόλου.
     4. Επιλογή τεχνικής (Μεταξοτυπία, Κέντημα, DTF, Συμβουλή).
     5. Στοιχεία επικοινωνίας & σημειώσεις παραγγελίας.
-- **Admin Panel (`/admin`)**:
+- **Admin Panel (`/admin/panel`)** — not linked anywhere on the site; open it by URL:
   - Κουμπί **σύνδεσης** (εικονίδιο χρήστη) στην κεφαλίδα της σελίδας → όνομα χρήστη & κωδικός → Admin Panel.
   - Ασφαλής σύνδεση με session cookie (HttpOnly, SameSite=Strict, 12 ώρες), όριο 10 αποτυχημένων προσπαθειών / 15 λεπτά.
   - Τα αρχεία πελατών (`/uploads`) είναι ορατά μόνο σε συνδεδεμένο διαχειριστή.
@@ -67,7 +67,7 @@ npm start
 
 Ανοίξτε στον browser:
 - Κεντρική Σελίδα & Mockup Studio: `http://localhost:3000`
-- Admin Panel: `http://localhost:3000/admin`
+- Admin Panel: `http://localhost:3000/admin/panel`
 
 ### 🔐 Στοιχεία σύνδεσης διαχειριστή (environment variables)
 

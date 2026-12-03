@@ -40,6 +40,10 @@ const ALLOWED_EXT = {
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // Hostinger runs the app behind a proxy (needed for req.ip / req.secure)
 app.use(express.json({ limit: '60mb' }));
+// the admin dashboard is only served at ADMIN_PATH (not as /admin, /admin.html or a guessable static file)
+const ADMIN_PATH = '/admin/panel';
+const ADMIN_PAGE = path.join(__dirname, 'public', 'admin.html');
+app.use((req, res, next) => (/^\/admin(\.html)?\/?$/i.test(req.path) ? res.sendFile(path.join(__dirname, 'public', 'index.html')) : next()));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 // Customer uploads (logos, mockups) are only visible to a logged-in admin
 app.use('/uploads', requireAdmin, express.static(UPLOAD_DIR, { maxAge: '1h' }));
@@ -350,11 +354,14 @@ app.get('/api/admin/system', requireAdmin, (req, res) => {
 /* ------------------------------------------------------------------ */
 /* Pages                                                               */
 /* ------------------------------------------------------------------ */
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.get([ADMIN_PATH, ADMIN_PATH + '/'], (req, res) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  res.sendFile(ADMIN_PAGE);
+});
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}  (admin: /admin)`);
+  console.log(`Server running on http://localhost:${PORT}  (admin: ${ADMIN_PATH})`);
   console.log(`Data stored in ${store.DATA_DIR}`);
   if (USING_DEFAULT_PASSWORD) {
     console.warn('WARNING: admin login is using the default password. Set ADMIN_USER and ADMIN_PASSWORD environment variables.');
