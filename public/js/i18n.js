@@ -312,6 +312,7 @@
     'err.rate': 'Too many requests. Please try again in a few minutes.',
     'err.invalid': 'Please check your details and try again.',
     'err.generic': 'Something went wrong. Please try again.',
+    'err.tooLarge': 'The files are too large in total. Send fewer or smaller files (up to 10MB each).',
     'err.contactRequired': 'Please fill in the required fields (*) and accept the privacy policy.',
     'ok.contact': 'Thank you! We received your message (#{id}) and will reply as soon as possible.'
   };
@@ -351,6 +352,8 @@
     'err.rate': 'Πολλά αιτήματα. Δοκιμάστε ξανά σε λίγα λεπτά.',
     'err.invalid': 'Ελέγξτε τα στοιχεία σας και δοκιμάστε ξανά.',
     'err.generic': 'Κάτι πήγε στραβά. Δοκιμάστε ξανά.',
+    'err.tooLarge': 'Τα αρχεία είναι πολύ μεγάλα συνολικά. Στείλτε λιγότερα ή μικρότερα αρχεία (έως 10MB το καθένα).',
+    'studio.logoAlt': 'Το logo σας',
     'err.contactRequired': 'Συμπληρώστε τα υποχρεωτικά πεδία (*) και αποδεχτείτε την πολιτική απορρήτου.',
     'ok.contact': 'Ευχαριστούμε! Λάβαμε το μήνυμά σας (#{id}) και θα απαντήσουμε το συντομότερο.'
   };

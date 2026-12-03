@@ -1,5 +1,7 @@
 # Handover prompt — NtsPrints web app
 
+> Up-to-date docs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (diagrams) and [docs/OPERATIONS.md](docs/OPERATIONS.md) (setup, database, deploy). Parts of this brief are historical.
+
 Paste everything below the line into a new Claude Code chat (with the repo `markkopoulos/nts-print-application` attached).
 
 ---
@@ -32,9 +34,9 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
   Admin sessions are HttpOnly SameSite=Strict cookies held in memory (12h); failed logins are limited to 10 per 15 min.
 - `db.js`: built-in `node:sqlite` (**needs Node ≥ 22.13**). Tables `leads`, `events`, `meta`.
   - Data lives in `DATA_DIR`. If that folder isn't writable it falls back to `./data`, logs a warning, and the admin footer shows it.
-  - Runs a one-time import of legacy `data/leads.json` + `data/uploads/`. The 3 leads in that file are sample data.
+  - Runs a one-time import of legacy `data/leads.json` + `data/uploads/` (the file was removed from the repo; the 3 template demo leads are skipped and cleaned out of existing databases once).
   - Analytics visitor = sha256(daily salt + IP + user agent). No IPs are stored; bots and logged-in admins are skipped.
-- `public/index.html`: the whole public site in one page: hero with a 3D garment, services, Mockup Studio, work, process, about, FAQ, contact, a quote modal and a login modal.
+- `public/index.html`: the whole public site in one page: hero with a 3D garment, services, Mockup Studio, work, process, about, FAQ, contact and a quote modal (no login button: the admin panel is only at `/admin/panel`).
 - `public/admin.html` + `js/admin.js` + `css/admin.css`: the dashboard. It has KPIs, a 30-day submissions chart, the traffic funnel, a leads table (status, delete, mockup viewer, CSV export) and dark mode.
 - `public/js/`:
   - `catalog.js`: garments, colours, print positions (`placements` per garment, `placementInfo`), techniques. Every label is `{ el, en }`. **Quote requests are always saved with the Greek (`el`) values**, so the admin stays consistent.
@@ -44,7 +46,7 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
   - `embroidery.js`: canvas conversion of a logo into an embroidery look (≤8 thread colours, satin border, tatami fill, height map).
   - `quote.js`: quote modal + contact form. Pre-fills positions, per-position files and technique from the studio.
   - `animations.js`: anime.js hero, scroll reveals, micro-interactions. Disabled for reduced motion.
-  - `analytics.js`, `login.js`, `theme.js` (dark mode, follows the OS), `main.js` (wires everything).
+  - `analytics.js`, `theme.js` (dark mode, follows the OS), `main.js` (wires everything).
 - `public/vendor/`: Three.js r169 and anime.js 4.5.0, vendored with no CDN.
 - `public/assets/apparel/`: front SVGs plus generated `*-back.svg` (no back view for the cap).
 - Design: indigo `#2c3192` and yellow `#f4cf1d`, Geologica font. Dark palette from `color-palette.txt` (`#080C14` / `#111A2E` / `#F1F5F9`). Colours are CSS tokens, so use tokens, not raw hex.
@@ -84,4 +86,4 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 6. **Quote → PDF offer from admin,** online acceptance, order pipeline, repeat orders.
 7. **SEO:** per-service/audience pages (EL/EN), schema.org LocalBusiness, social preview image, Google Business Profile.
 8. **Real portfolio photos and testimonials** when the owner provides them. Connect `nts-prints.gr` when approved.
-9. **Housekeeping:** once the import is confirmed on the live server, untrack `data/leads.json` (sample data in a public repo). Consider making the repo private.
+9. **Housekeeping:** done — `data/leads.json` is no longer in the repo. Consider making the repo private.
