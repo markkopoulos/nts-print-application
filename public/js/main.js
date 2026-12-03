@@ -1,7 +1,6 @@
 import { initStudio } from './studio.js';
 import { initQuote, initContact } from './quote.js';
 import { createGarment3D, webglAvailable } from './garment3d.js';
-import { initLogin } from './login.js';
 import { initMotion, flipLayout } from './motion.js';
 import { initAnalytics } from './analytics.js';
 import { initReviews } from './reviews.js';
@@ -30,7 +29,6 @@ const studio = initStudio();
 initStudioMobile(studio);
 initQuote(studio);
 initContact();
-initLogin();
 initAnalytics();
 initReviews();
 initGallery();
