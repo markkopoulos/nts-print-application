@@ -60,11 +60,19 @@ def bg_fit(img):
     b = max(6, min(h, w) // 40)
     border = np.zeros((h, w), bool); border[:b] = border[-b:] = True; border[:, :b] = border[:, -b:] = True
     X = np.stack([np.ones(h * w), xx.ravel() / w, yy.ravel() / h, (xx.ravel() / w) ** 2, (yy.ravel() / h) ** 2, xx.ravel() * yy.ravel() / (w * h)], 1)
-    bg = np.zeros_like(img)
-    for ch in range(3):
-        coef, *_ = np.linalg.lstsq(X[border.ravel()], img[..., ch].ravel()[border.ravel()], rcond=None)
-        bg[..., ch] = (X @ coef).reshape(h, w)
-    return bg
+    # robust: the border often holds bits of a neighbouring garment or a header bar, so refit without outliers
+    use = border.ravel().copy()
+    flat = img.reshape(-1, 3)
+    # start from the brightest half of the border (backdrops here are light)
+    L = flat.mean(1)
+    use &= L >= np.median(L[use])
+    for _ in range(4):
+        coefs = [np.linalg.lstsq(X[use], flat[use, ch], rcond=None)[0] for ch in range(3)]
+        pred = np.stack([X @ c for c in coefs], 1)
+        res = np.sqrt(((flat - pred) ** 2).sum(1))
+        thr = max(6.0, 2.5 * np.median(res[use]))
+        use = border.ravel() & (res < thr)
+    return pred.reshape(h, w, 3)
 
 
 def largest(m):
@@ -74,52 +82,64 @@ def largest(m):
 
 
 def sheet_alpha(img, job):
-    """alpha for garments photographed on a light backdrop (grey sheets or the white overview)"""
+    """alpha for garments photographed on a light backdrop: GrabCut seeded from the background model"""
+    import cv2
     s = SCALE
+    h, w, _ = img.shape
     bg = bg_fit(img)
     d = np.sqrt(((img - bg) ** 2).sum(-1))
-    L, Lb = img.mean(-1), bg.mean(-1)
-    chroma = np.abs(img / (img.sum(-1, keepdims=True) + 1) - bg / (bg.sum(-1, keepdims=True) + 1)).sum(-1)
-    color = job['color']
-    shadow = (L < Lb) & (L > Lb * (0.9 if color == 'grey' else 0.78)) & (chroma < 0.02)
-    lightbg = (L >= Lb) & (L < Lb * 1.18) & (chroma < 0.02)
-    pale = (L > Lb * 0.84) & (chroma < 0.03)
-    if color in ('hiYellow', 'hiOrange'):   # reflective tape is pale grey: keep it
-        pale = shadow = np.zeros_like(pale)
-        lightbg = (L >= Lb * 0.97) & (chroma < 0.015)
-    m = (d > 12) & ~shadow & ~lightbg & ~pale
-    m = ndimage.binary_opening(m, iterations=2)
-    m = ndimage.binary_closing(m, iterations=2 * s // 2)
-    # only the view itself (crop margin may hold a sliver of the neighbouring view)
-    vx0, vy0 = (job['view'][0] - job['box'][0]) * s, (job['view'][1] - job['box'][1]) * s
-    vx1, vy1 = (job['view'][2] - job['box'][0]) * s, (job['view'][3] - job['box'][1]) * s
-    clip = np.zeros_like(m); clip[max(0, vy0 - 2 * s):vy1 + 2 * s, max(0, vx0 - s):vx1 + s] = True
-    m = largest(m & clip)
-    if color == 'royal':
-        rgb = img / (img.sum(-1, keepdims=True) + 1)
-        m &= (rgb[..., 2] - rgb[..., 0]) > 0.12
-        m = largest(ndimage.binary_closing(m, iterations=2 * s // 2))
-    # fill small holes (buttons, eyelets); big enclosed gaps (armpits) are backdrop
-    filled = ndimage.binary_fill_holes(m)
-    holes, nh = ndimage.label(filled & ~m)
+    # work at half the upscaled size (GrabCut is slow on big images)
+    k = 2
+    sm = cv2.resize(img.astype(np.uint8), (w // k, h // k), interpolation=cv2.INTER_AREA)
+    ds = cv2.resize(d, (w // k, h // k), interpolation=cv2.INTER_AREA)
+    vx0, vy0 = (job['view'][0] - job['box'][0]) * s // k, (job['view'][1] - job['box'][1]) * s // k
+    vx1, vy1 = (job['view'][2] - job['box'][0]) * s // k, (job['view'][3] - job['box'][1]) * s // k
+    gc = np.full(ds.shape, cv2.GC_BGD, np.uint8)
+    gc[vy0:vy1 + 2, vx0:vx1] = cv2.GC_PR_BGD                 # inside the view box: unknown
+    inside = gc == cv2.GC_PR_BGD
+    gc[inside & (ds > 22)] = cv2.GC_PR_FGD
+    sure = ndimage.binary_erosion((ds > 35) & inside, iterations=6)
+    gc[sure] = cv2.GC_FGD
+    # backdrop-coloured regions connected to the box edge (corners beside shoulders, armpit gaps open to the side)
+    bgl, nb = ndimage.label((ds < 20) | (gc == cv2.GC_BGD))
+    edge_ids = set(np.unique(np.concatenate([bgl[0], bgl[-1], bgl[:, 0], bgl[:, -1]]))) - {0}
+    gc[np.isin(bgl, list(edge_ids)) & (ds < 20)] = cv2.GC_BGD
+    bgm, fgm = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.grabCut(sm, gc, None, bgm, fgm, 6, cv2.GC_INIT_WITH_MASK)
+    ms = (gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)
+    sl = cv2.resize(img, (w // k, h // k), interpolation=cv2.INTER_AREA)
+    bl = cv2.resize(bg, (w // k, h // k), interpolation=cv2.INTER_AREA)
+    L, Lb = sl.mean(-1), bl.mean(-1)
+    chroma = np.abs(sl / (sl.sum(-1, keepdims=True) + 1) - bl / (bl.sum(-1, keepdims=True) + 1)).sum(-1)
+    if job['color'] == 'royal':             # strongly blue cloth: anything that isn't blue is backdrop
+        rgb = sl / (sl.sum(-1, keepdims=True) + 1)
+        ms &= (rgb[..., 2] - rgb[..., 0]) > 0.10
+    # pale floor reflection right under the hem
+    ys = np.nonzero(ms.any(1))[0]
+    if len(ys):
+        y0 = ys.min() + int((ys.max() - ys.min()) * 0.9)
+        refl = (L > Lb * 0.8) & (chroma < 0.03)
+        if job['color'] in ('hiYellow', 'hiOrange'): refl[:] = False
+        ms[y0:] &= ~refl[y0:]
+        # grey contact shadow under dark / coloured cloth: much lighter than the cloth and colourless
+        if job['color'] not in ('grey', 'white', 'hiYellow', 'hiOrange'):
+            gL = np.median(L[ms]) if ms.any() else 0
+            y1 = ys.min() + int((ys.max() - ys.min()) * 0.82)
+            ms[y1:] &= ~((L[y1:] > gL + 30) & (chroma[y1:] < 0.04))
+    ms = largest(ms)
+    # fill small holes (buttons, eyelets); big enclosed gaps (armpits) stay open
+    filled = ndimage.binary_fill_holes(ms)
+    holes, nh = ndimage.label(filled & ~ms)
     if nh:
-        hs = ndimage.sum(np.ones_like(m), holes, range(1, nh + 1))
-        m |= np.isin(holes, [i + 1 for i, v in enumerate(hs) if v < 60 * s * s])
-    m &= ~((d < 18) & ~ndimage.binary_erosion(m, iterations=4 * s // 2))
-    # floor reflections under the hem
-    rows = m.sum(1); ref = np.median(rows[rows > 0]); ys = np.nonzero(rows)[0]
-    for y in range(ys.max(), ys.min() + int((ys.max() - ys.min()) * 0.85), -1):
-        if rows[y] < ref * 0.55: m[y] = False
-        else: break
-    m = largest(ndimage.binary_opening(m, iterations=2))
-    # soft, anti-aliased edge: ramp on the colour difference inside a thin band
-    core = ndimage.binary_erosion(m, iterations=2)
-    band = ndimage.binary_dilation(m, iterations=2) & ~core
-    ramp = np.clip((d - 8) / 22, 0, 1)
-    a = core.astype(np.float32)
-    a[band] = np.minimum(ramp[band], m[band] * 1.0 + 0.35)
-    a[band & ~m] *= 0.5
-    a = ndimage.gaussian_filter(a, 0.6)
+        hs = ndimage.sum(np.ones_like(ms), holes, range(1, nh + 1))
+        ms |= np.isin(holes, [i + 1 for i, v in enumerate(hs) if v < 400])
+    ms = ndimage.binary_opening(ms, iterations=1)
+    ms = largest(ms)
+    # back to full size with a smooth, anti-aliased edge
+    a = cv2.resize(ms.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+    a = cv2.GaussianBlur(a, (0, 0), 1.8)
+    a = np.clip((a - 0.5) * 1.7 + 0.5, 0, 1)
+    m = a > 0.5
     return a, m
 
 
@@ -216,12 +236,16 @@ def derive(out):
     for g, have in [('zipHoodie', ['black']), ('zipJacket', ['black']), ('softshell', ['black', 'navy'])]:
         for side in ['front', 'back']:
             L, a = lum(f'{out}/{g}-black-{side}.webp')
+            import cv2
             vis = a > 128
-            ranks = np.argsort(np.argsort(L[vis]))
-            shade = np.zeros_like(L)
-            shade[vis] = ref_vals[(ranks * (len(ref_vals) - 1) / max(1, len(ranks) - 1)).astype(int)]
+            # denoise the dark photo first (JPEG noise turns into blotches once brightened), keep the folds
+            Ld = cv2.bilateralFilter(L.astype(np.float32), 9, 6, 5)
+            lo, med, hi = np.percentile(Ld[vis], [2, 50, 99])
+            # smooth tone curve: median -> 128, darkest folds -> ~62, highlights -> ~185 (like the grey photos)
+            shade = np.where(Ld < med, 128 - 66 * np.clip((med - Ld) / max(1e-3, med - lo), 0, 1.2),
+                                       128 + 57 * np.clip((Ld - med) / max(1e-3, hi - med), 0, 1.2))
+            shade = cv2.bilateralFilter(shade.astype(np.float32), 7, 10, 4)
             shade[~vis] = 128
-            shade = ndimage.gaussian_filter(shade, 0.7)
             save_rgba(f'{out}/{g}-shade-{side}.webp', np.dstack([shade] * 3), a)
             for c in BASE:
                 if c in have: continue

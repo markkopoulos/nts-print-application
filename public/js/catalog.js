@@ -176,7 +176,7 @@ window.CATALOG = {
       custom: false,
       has3d: true,
       placements: {
-        front: { side: 'front', bounds: { top: 19, left: 38.7, width: 22.6, height: 42 }, scale: 0.7 },
+        front: { side: 'front', bounds: { top: 22, left: 38.5, width: 23, height: 22 }, scale: 0.75 },
         chest: { side: 'front', bounds: { top: 26, left: 52, width: 9, height: 10 }, scale: 0.9 },
         back: { side: 'back', bounds: { top: 15, left: 40, width: 20, height: 18 }, scale: 0.8 }
       }
@@ -193,7 +193,7 @@ window.CATALOG = {
       custom: false,
       has3d: true,
       placements: {
-        chest: { side: 'front', bounds: { top: 31, left: 53, width: 7.5, height: 9 }, scale: 0.9 },
+        chest: { side: 'front', bounds: { top: 29, left: 54.5, width: 8.5, height: 10 }, scale: 0.9 },
         back: { side: 'back', bounds: { top: 14, left: 40, width: 20, height: 16 }, scale: 0.85 }
       }
     },
@@ -208,7 +208,7 @@ window.CATALOG = {
       colors: ['black', 'navy', 'grey'],
       has3d: true,
       placements: {
-        chest: { side: 'front', bounds: { top: 31.5, left: 55, width: 13, height: 12 }, scale: 0.85 },
+        chest: { side: 'front', bounds: { top: 22, left: 56, width: 12, height: 10 }, scale: 0.85 },
         back: { side: 'back', bounds: { top: 22, left: 30, width: 40, height: 44 }, scale: 0.7 }
       }
     },
@@ -223,7 +223,7 @@ window.CATALOG = {
       colors: ['black', 'navy'],
       has3d: true,
       placements: {
-        chest: { side: 'front', bounds: { top: 26, left: 55, width: 10, height: 11 }, scale: 0.9 },
+        chest: { side: 'front', bounds: { top: 26, left: 58, width: 10, height: 10 }, scale: 0.9 },
         back: { side: 'back', bounds: { top: 22, left: 32, width: 36, height: 40 }, scale: 0.7 },
         sleeve: { side: 'front', bounds: { top: 34, left: 77, width: 8, height: 12 }, scale: 0.85, rotate: -4 }
       }
