@@ -321,7 +321,7 @@ export function initStudio() {
     ${grp.key ? `<p class="gp-group" data-i18n-cat="groups.${gi}.label">${pick(grp.label)}</p>` : ''}
     <div class="gp-row">${Object.entries(C.garments).filter(([, g]) => !grp.key || g.group === grp.key).map(([k, g]) => `
       <button type="button" class="gp" data-garment="${k}" aria-pressed="false">
-        <img src="${g.photo ? `${g.photo}-grey-front.webp` : g.svg}" alt="" loading="lazy" decoding="async"${g.photo ? ' class="is-photo"' : ''}>
+        <img src="${g.photo ? `${g.photo}-${(g.colors || []).includes('grey') ? 'grey' : (g.colors || ['black'])[0]}-front.webp` : g.svg}" alt="" loading="lazy" decoding="async"${g.photo ? ' class="is-photo"' : ''}>
         <span data-i18n-cat="garments.${k}.label">${pick(g.label)}</span>
         <i class="gp-dots" aria-hidden="true">${baseColors(k).map(i => `<b style="--c:${C.colors[i].hex}"${C.colors[i].light ? ' class="lt"' : ''}></b>`).join('')}</i>
       </button>`).join('')}</div>`).join('');
