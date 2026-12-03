@@ -210,6 +210,7 @@ function setupListeners() {
     viewerModal.addEventListener('click', (e) => {
       if (e.target === viewerModal) viewerModal.classList.remove('active');
     });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') viewerModal.classList.remove('active'); });
   }
 
   // redraw the chart when its width changes
@@ -410,8 +411,8 @@ function filterAndRenderLeads() {
     let specsHtml = '';
     let qtyHtml = '';
     if (isQuote) {
-      const colorDot = lead.colorHex ? `<span class="swatch-dot" style="background-color:${lead.colorHex}"></span>` : '';
-      const positionsText = (lead.positions || []).map(p => p.name).join(', ') || 'Μπροστά';
+      const colorDot = safeHex(lead.colorHex) ? `<span class="swatch-dot" style="background-color:${safeHex(lead.colorHex)}"></span>` : '';
+      const positionsText = positionsOf(lead) || 'Μπροστά';
       specsHtml = `
         <div class="order-specs">
           <div class="garment-line">
@@ -424,14 +425,14 @@ function filterAndRenderLeads() {
             ${lead.technique ? `<span class="meta-pill">Τεχνική: ${escapeHtml(lead.technique)}</span>` : ''}
             <span class="meta-pill">Θέσεις: ${escapeHtml(positionsText)}</span>
           </div>
-          ${lead.message ? `<div style="font-size:12px; color:var(--mut); margin-top:4px;">💬 "${escapeHtml(lead.message)}"</div>` : ''}
+          ${lead.message ? `<div class="lead-msg">💬 "${escapeHtml(lead.message)}"</div>` : ''}
         </div>
       `;
 
       // Sizes chips
       const sizes = lead.sizes || {};
       const sizeKeys = Object.keys(sizes).filter(k => sizes[k] > 0);
-      const sizeChips = sizeKeys.map(k => `<span class="size-mini-chip">${k}: <b>${sizes[k]}</b></span>`).join('');
+      const sizeChips = sizeKeys.map(k => `<span class="size-mini-chip">${escapeHtml(k)}: <b>${+sizes[k] || 0}</b></span>`).join('');
       qtyHtml = `
         <div class="qty-total">${lead.totalQty || 0} τεμ.</div>
         ${sizeChips ? `<div class="sizes-mini-chips">${sizeChips}</div>` : ''}
@@ -443,7 +444,7 @@ function filterAndRenderLeads() {
             <span class="type-pill contact">Μήνυμα</span>
             <span>${escapeHtml(lead.interest || 'Γενικό Ερώτημα')}</span>
           </div>
-          ${lead.message ? `<div style="font-size:12px; color:var(--mut); margin-top:4px;">💬 "${escapeHtml(lead.message)}"</div>` : ''}
+          ${lead.message ? `<div class="lead-msg">💬 "${escapeHtml(lead.message)}"</div>` : ''}
         </div>
       `;
       qtyHtml = `<div class="qty-total" style="font-size:13px; font-weight:500;">${escapeHtml(lead.quantityText || '—')}</div>`;
@@ -510,14 +511,14 @@ async function updateStatus(id, newStatus) {
       body: JSON.stringify({ status: newStatus })
     });
     const json = await res.json();
-    if (json.success) {
-      const idx = allLeads.findIndex(l => l.id === id);
-      if (idx !== -1) allLeads[idx].status = newStatus;
-      fetchStats();
-      filterAndRenderLeads();
-    }
+    if (!json.success) throw new Error(json.error || 'failed');
+    const idx = allLeads.findIndex(l => l.id === id);
+    if (idx !== -1) allLeads[idx].status = newStatus;
+    fetchStats();
+    filterAndRenderLeads();
   } catch (err) {
     alert('Αποτυχία ενημέρωσης κατάστασης.');
+    filterAndRenderLeads(); // show the saved status again
   }
 }
 
@@ -578,8 +579,8 @@ window.openLeadViewer = function(leadId) {
   `;
 
   if (lead.type === 'quote') {
-    const sizeItems = Object.entries(lead.sizes || {}).filter(([k, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(' · ');
-    const posItems = (lead.positions || []).map(p => p.name).join(', ') || 'Μπροστά';
+    const sizeItems = escapeHtml(Object.entries(lead.sizes || {}).filter(([k, v]) => v > 0).map(([k, v]) => `${k}: ${v}`).join(' · '));
+    const posItems = positionsOf(lead) || 'Μπροστά';
     blocks += `
       <div class="viewer-info-block">
         <h5>Προδιαγραφές Παραγγελίας</h5>
@@ -604,7 +605,7 @@ window.openLeadViewer = function(leadId) {
     blocks += `
       <div class="viewer-info-block" style="grid-column: 1 / -1;">
         <h5>Μήνυμα Πελάτη</h5>
-        <div>${escapeHtml(lead.message)}</div>
+        <div class="lead-msg-full">${escapeHtml(lead.message)}</div>
       </div>
     `;
   }
@@ -637,23 +638,23 @@ function exportToCSV() {
   const rows = allLeads.map(l => {
     const isQuote = l.type === 'quote';
     const sizeStr = Object.entries(l.sizes || {}).filter(([k, v]) => v > 0).map(([k, v]) => `${k}:${v}`).join(' ');
-    const posStr = (l.positions || []).map(p => p.name).join(', ');
+    const posStr = positionsOf(l);
 
     return [
       l.id,
       isQuote ? 'Προσφορά' : 'Επικοινωνία',
       new Date(l.createdAt).toLocaleDateString('el-GR'),
-      `"${(l.name || '').replace(/"/g, '""')}"`,
-      `"${(l.company || '').replace(/"/g, '""')}"`,
-      `"${(l.email || '').replace(/"/g, '""')}"`,
-      `"${(l.phone || '').replace(/"/g, '""')}"`,
-      `"${(l.garmentLabel || l.interest || '').replace(/"/g, '""')}"`,
-      `"${(l.colorName || '').replace(/"/g, '""')}"`,
-      `"${(l.technique || '').replace(/"/g, '""')}"`,
-      `"${posStr.replace(/"/g, '""')}"`,
-      isQuote ? (l.totalQty || 0) : `"${(l.quantityText || '').replace(/"/g, '""')}"`,
-      `"${sizeStr.replace(/"/g, '""')}"`,
-      `"${(l.message || '').replace(/"/g, '""')}"`,
+      csvCell(l.name),
+      csvCell(l.company),
+      csvCell(l.email),
+      csvCell(l.phone),
+      csvCell(l.garmentLabel || l.interest),
+      csvCell(l.colorName),
+      csvCell(l.technique),
+      csvCell(posStr),
+      isQuote ? (l.totalQty || 0) : csvCell(l.quantityText),
+      csvCell(sizeStr),
+      csvCell(l.message),
       l.status || 'new'
     ];
   });
@@ -667,6 +668,24 @@ function exportToCSV() {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** quoted CSV cell; text that a spreadsheet would run as a formula (= + - @) is prefixed with ' */
+function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+/** "Μπροστά, Άλλο σημείο: Γιακάς" — the customer's own description of an "other" position */
+function positionsOf(lead) {
+  return (lead.positions || []).map(p => (/^Άλλο/.test(p.name) && lead.positionOther ? `${p.name}: ${lead.positionOther}` : p.name)).join(', ');
+}
+
+/** only real hex colours may go into a style attribute */
+function safeHex(v) {
+  return /^#[0-9a-f]{3,8}$/i.test(String(v || '')) ? v : '';
 }
 
 function escapeHtml(str) {

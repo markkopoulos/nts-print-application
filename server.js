@@ -34,26 +34,44 @@ const ALLOWED_EXT = {
   'image/svg+xml': 'svg',
   'application/pdf': 'pdf',
   'application/postscript': 'eps',
+  'application/eps': 'eps',
+  'application/x-eps': 'eps',
+  'image/eps': 'eps',
+  'image/x-eps': 'eps',
   'application/illustrator': 'ai'
 };
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // Hostinger runs the app behind a proxy (needed for req.ip / req.secure)
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
+  });
+  next();
+});
 app.use(express.json({ limit: '60mb' }));
 // the admin dashboard is only served at ADMIN_PATH (not as /admin, /admin.html or a guessable static file)
 const ADMIN_PATH = '/admin/panel';
 const ADMIN_PAGE = path.join(__dirname, 'public', 'admin.html');
 app.use((req, res, next) => (/^\/admin(\.html)?\/?$/i.test(req.path) ? res.sendFile(path.join(__dirname, 'public', 'index.html')) : next()));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-// Customer uploads (logos, mockups) are only visible to a logged-in admin
-app.use('/uploads', requireAdmin, express.static(UPLOAD_DIR, { maxAge: '1h' }));
+// Customer uploads (logos, mockups) are only visible to a logged-in admin. They are served inert:
+// an uploaded SVG/PDF opened directly can't run scripts on this site.
+app.use('/uploads', requireAdmin, express.static(UPLOAD_DIR, {
+  maxAge: '1h',
+  setHeaders: res => res.set('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
+}));
 
 /* ------------------------------------------------------------------ */
 /* Upload helper                                                       */
 /* ------------------------------------------------------------------ */
-/** Saves a base64 data URL to /data/uploads and returns its public info */
-function saveDataUrl(dataUrl, label) {
+/** Saves a base64 data URL to /data/uploads and returns its public info.
+ *  `seen` (optional Map) makes the same file sent twice in one request be stored once. */
+function saveDataUrl(dataUrl, label, seen) {
   if (typeof dataUrl !== 'string') return null;
+  if (seen && seen.has(dataUrl)) return { ...seen.get(dataUrl), label: String(label || 'Αρχείο').slice(0, 60) };
   const m = dataUrl.match(/^data:([\w/+.-]+);base64,(.+)$/);
   if (!m) return null;
   const mime = m[1];
@@ -63,7 +81,9 @@ function saveDataUrl(dataUrl, label) {
   if (!buf.length || buf.length > MAX_FILE_BYTES) return null;
   const fileName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(UPLOAD_DIR, fileName), buf);
-  return { label: String(label || 'Αρχείο').slice(0, 60), url: `/uploads/${fileName}`, mime, size: buf.length };
+  const info = { label: String(label || 'Αρχείο').slice(0, 60), url: `/uploads/${fileName}`, mime, size: buf.length };
+  if (seen) seen.set(dataUrl, info);
+  return info;
 }
 
 function clean(v, max = 500) {
@@ -74,6 +94,16 @@ function clean(v, max = 500) {
 /* Basic anti-spam: per-IP rate limit                                  */
 /* ------------------------------------------------------------------ */
 const hits = new Map();
+// forget old entries every 10 minutes (keeps the per-IP maps small)
+setInterval(() => {
+  const now = Date.now();
+  for (const map of [hits, loginFails, evHits]) {
+    for (const [ip, arr] of map) {
+      const keep = arr.filter(t => now - t < 15 * 60 * 1000);
+      if (keep.length) map.set(ip, keep); else map.delete(ip);
+    }
+  }
+}, 10 * 60 * 1000).unref();
 function rateLimited(ip) {
   const now = Date.now();
   const windowMs = 10 * 60 * 1000;
@@ -121,20 +151,23 @@ app.post('/api/leads', (req, res) => {
       files: []
     };
 
+    const seen = new Map();
     if (type === 'quote') {
       const sizes = {};
       let total = 0;
       if (b.sizes && typeof b.sizes === 'object') {
         for (const [k, v] of Object.entries(b.sizes)) {
+          if (!/^[A-Z0-9]{1,4}$/.test(k)) continue; // XS … 3XL
           const n = Math.max(0, Math.min(100000, parseInt(v, 10) || 0));
-          if (n > 0) { sizes[clean(k, 8)] = n; total += n; }
+          if (n > 0) { sizes[k] = n; total += n; }
         }
       }
+      const hex = clean(b.colorHex, 9);
       Object.assign(lead, {
         garment: clean(b.garment, 30),
         garmentLabel: clean(b.garmentLabel, 80),
         colorName: clean(b.colorName, 40),
-        colorHex: clean(b.colorHex, 9),
+        colorHex: /^#[0-9a-f]{3,8}$/i.test(hex) ? hex : '',
         technique: clean(b.technique, 60),
         positionOther: clean(b.positionOther, 60),
         sizes,
@@ -143,17 +176,17 @@ app.post('/api/leads', (req, res) => {
         mockup: ''
       });
 
-      const mock = saveDataUrl(b.mockup, 'Mockup');
+      const mock = saveDataUrl(b.mockup, 'Mockup', seen);
       if (mock) lead.mockup = mock.url;
 
-      const studioLogo = saveDataUrl(b.studioLogo, 'Logo (Mockup Studio)');
+      const studioLogo = saveDataUrl(b.studioLogo, 'Logo (Mockup Studio)', seen);
       if (studioLogo) lead.files.push(studioLogo);
 
       if (Array.isArray(b.positions)) {
         b.positions.slice(0, 6).forEach(p => {
           const pos = { name: clean(p && p.name, 40) };
           if (!pos.name) return;
-          const f = p.file ? saveDataUrl(p.file, `Logo – ${pos.name}`) : null;
+          const f = p.file ? saveDataUrl(p.file, `Logo – ${pos.name}`, seen) : null;
           if (f) { pos.file = f.url; lead.files.push(f); }
           lead.positions.push(pos);
         });
@@ -161,7 +194,7 @@ app.post('/api/leads', (req, res) => {
     } else {
       lead.interest = clean(b.interest, 80);
       lead.quantityText = clean(b.quantityText, 60);
-      const f = saveDataUrl(b.file, 'Συνημμένο');
+      const f = saveDataUrl(b.file, 'Συνημμένο', seen);
       if (f) lead.files.push(f);
     }
 
@@ -182,7 +215,9 @@ function parseCookies(req) {
   const out = {};
   String(req.headers.cookie || '').split(';').forEach(part => {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) return;
+    const v = part.slice(i + 1).trim();
+    try { out[part.slice(0, i).trim()] = decodeURIComponent(v); } catch (e) { out[part.slice(0, i).trim()] = v; }
   });
   return out;
 }
@@ -274,16 +309,17 @@ app.get('/api/stats', requireAdmin, (req, res) => {
       pieces: leads.reduce((s, l) => s + (l.totalQty || 0), 0),
       // submissions per day for the last 30 days (oldest first), split by form type
       daily: (() => {
-        const DAY = 864e5;
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const first = today.getTime() - 29 * DAY;
-        const days = Array.from({ length: 30 }, (_, i) => ({
-          date: new Date(first + i * DAY).toISOString().slice(0, 10), quote: 0, contact: 0
-        }));
+        const localDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const days = Array.from({ length: 30 }, (_, i) => {
+          const d = new Date(today); d.setDate(today.getDate() - 29 + i);   // calendar days (DST-safe)
+          return { date: localDay(d), quote: 0, contact: 0 };
+        });
+        const index = new Map(days.map((d, i) => [d.date, i]));
         leads.forEach(l => {
-          const i = Math.floor((new Date(l.createdAt).getTime() - first) / DAY);
-          if (i >= 0 && i < 30) days[i][l.type === 'contact' ? 'contact' : 'quote']++;
+          const i = index.get(localDay(new Date(l.createdAt)));
+          if (i !== undefined) days[i][l.type === 'contact' ? 'contact' : 'quote']++;
         });
         return days;
       })()
@@ -358,7 +394,21 @@ app.get([ADMIN_PATH, ADMIN_PATH + '/'], (req, res) => {
   res.set('X-Robots-Tag', 'noindex, nofollow');
   res.sendFile(ADMIN_PAGE);
 });
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.all('/api/*', (req, res) => res.status(404).json({ success: false, error: 'Not found' }));
+// a missing file (image, script…) is a 404, not the home page; other paths show the site
+app.get('*', (req, res) => (path.extname(req.path)
+  ? res.status(404).type('text').send('Not found')
+  : res.sendFile(path.join(__dirname, 'public', 'index.html'))));
+
+// errors: JSON for the API (no stack traces), plain text elsewhere
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = err.type === 'entity.too.large' ? 413 : err.type === 'entity.parse.failed' ? 400 : (err.status || 500);
+  if (status >= 500) console.error(req.method, req.path, err);
+  const msg = status === 413 ? 'Τα αρχεία είναι πολύ μεγάλα.' : status === 400 ? 'Μη έγκυρο αίτημα.' : 'Σφάλμα διακομιστή.';
+  if (req.path.startsWith('/api/')) return res.status(status).json({ success: false, error: msg });
+  res.status(status).type('text').send(msg);
+});
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}  (admin: ${ADMIN_PATH})`);

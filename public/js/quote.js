@@ -11,18 +11,34 @@ const { t, pick } = window.I18N;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+/* Many browsers give .ai / .eps (and sometimes .svg / .pdf) files no MIME type at all,
+ * which the server would reject. Fix the type from the file extension. */
+const EXT_MIME = { ai: 'application/illustrator', eps: 'application/postscript', pdf: 'application/pdf', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const readAsDataURL = file => new Promise((res, rej) => {
   const fr = new FileReader();
-  fr.onload = () => res(fr.result);
+  fr.onload = () => {
+    let url = fr.result;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (EXT_MIME[ext] && /^data:(application\/octet-stream)?;base64,/.test(url)) url = url.replace(/^data:[^;]*;/, `data:${EXT_MIME[ext]};`);
+    res(url);
+  };
   fr.onerror = rej;
   fr.readAsDataURL(file);
 });
+
+/* Requests above this size are refused by the server (60 MB JSON limit). */
+const MAX_REQUEST_CHARS = 58 * 1024 * 1024;
 
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf,.svg,.ai,.eps';
 const MAX = 10 * 1024 * 1024;
 
 /** Map an HTTP status to a localized message (server messages are Greek-only). */
-const requestError = status => t(status === 429 ? 'err.rate' : status === 400 ? 'err.invalid' : 'err.generic');
+const requestError = status => t(status === 429 ? 'err.rate' : status === 413 ? 'err.tooLarge' : status === 400 ? 'err.invalid' : 'err.generic');
+/** our own errors carry a translated message; network failures ("Failed to fetch") get the generic one */
+class RequestError extends Error {}
+const userMessage = err => (err instanceof RequestError ? err.message : t('err.generic'));
+/** phones: focusing a field on open would pop the keyboard over the sheet */
+const finePointer = window.matchMedia('(pointer: fine)').matches;
 
 const ICON_UP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>';
 
@@ -114,7 +130,7 @@ export function initQuote(studio) {
 
     chk.addEventListener('change', () => {
       fileLabel.hidden = !chk.checked;
-      if (other) other.hidden = !chk.checked;
+      if (other) { other.hidden = !chk.checked; if (!chk.checked) other.value = ''; }
       if (!chk.checked) clear();
       update();
     });
@@ -235,9 +251,12 @@ export function initQuote(studio) {
   }
 
   /* ---------- Open / close ---------- */
+  let hideTimer = 0;
   function open() {
     track('quote_open');
+    clearTimeout(hideTimer); // reopened right after closing: don't let the old close hide it
     lastFocus = document.activeElement;
+    $('#qMsg').textContent = '';
     if (studio) {
       const st = studio.getState();
       F('garment').value = st.garment;
@@ -257,12 +276,13 @@ export function initQuote(studio) {
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add('is-open'));
     document.documentElement.classList.add('no-scroll');
-    setTimeout(() => $('#qSizes input')?.focus({ preventScroll: true }), 350);
+    if (finePointer) setTimeout(() => $('#qSizes input')?.focus({ preventScroll: true }), 350);
   }
   function close() {
     modal.classList.remove('is-open');
     document.documentElement.classList.remove('no-scroll');
-    setTimeout(() => { modal.hidden = true; }, 250);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { modal.hidden = true; }, 250);
     lastFocus?.focus?.();
   }
   $$('[data-quote]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); open(); }));
@@ -299,6 +319,7 @@ export function initQuote(studio) {
     const btn = $('#qSubmit');
     btn.disabled = true;
     btn.classList.add('is-loading');
+    $('#qMsg').textContent = '';
 
     try {
       const posPayload = await Promise.all(positions.map(async chk => {
@@ -318,7 +339,7 @@ export function initQuote(studio) {
         colorHex: color.hex,
         technique: F('technique').value,
         positions: posPayload,
-        positionOther: F('positionOther') ? F('positionOther').value : '',
+        positionOther: F('positionOther') && positions.some(c => c.closest('.pos-row').querySelector('.pos-other')) ? F('positionOther').value : '',
         sizes,
         name: F('name').value,
         company: F('company').value,
@@ -330,19 +351,21 @@ export function initQuote(studio) {
         mockup: studio ? await studio.snapshot(1000) : ''
       };
 
+      const body = JSON.stringify(payload);
+      if (body.length > MAX_REQUEST_CHARS) throw new RequestError(t('err.tooLarge'));
       const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(requestError(res.status));
+      if (!res.ok || !data.success) throw new RequestError(requestError(res.status));
 
       $('#qDoneId').textContent = data.leadId;
       modal.classList.add('is-done');
       track('quote_submit');
     } catch (err) {
-      $('#qMsg').textContent = err.message || t('err.generic');
+      $('#qMsg').textContent = userMessage(err);
       shake($('#qMsg'));
     } finally {
       btn.disabled = false;
@@ -420,7 +443,7 @@ export function initContact() {
         })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(requestError(res.status));
+      if (!res.ok || !data.success) throw new RequestError(requestError(res.status));
       form.reset();
       const fn = $('[data-fname]', form);
       fn.setAttribute('data-i18n', 'f.attach');
@@ -433,7 +456,7 @@ export function initContact() {
       track('contact_submit');
     } catch (err) {
       msg.classList.add('is-err');
-      msg.textContent = err.message;
+      msg.textContent = userMessage(err);
     } finally {
       btn.disabled = false;
       btn.classList.remove('is-loading');

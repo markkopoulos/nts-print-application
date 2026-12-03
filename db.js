@@ -23,6 +23,13 @@ try {
 }
 
 const LEGACY_DIR = path.join(__dirname, 'data');
+// demo requests that used to ship in data/leads.json (removed from the repo); never imported, and
+// cleaned out once from databases that already imported them (exact id + email match only)
+const DEMO_LEADS = [
+  ['Q-094474', 'dimitris@athenscoffee.gr'],
+  ['LEAD-1001', 'alex.nikolaou@example.com'],
+  ['LEAD-1002', 'eleni.dim@creativelab.gr']
+];
 
 /** use DATA_DIR / ~/ntsprints-data; if the host doesn't allow writing there, fall back to ./data */
 function pickDataDir() {
@@ -117,6 +124,7 @@ function migrateLegacy() {
       if (Array.isArray(old)) {
         old.forEach(l => {
           if (!l || !l.id || getLead(l.id)) return;
+          if (DEMO_LEADS.some(([id, email]) => id === l.id && email === l.email)) return;
           insertLead({ status: 'new', type: 'quote', createdAt: new Date().toISOString(), ...l });
           imported++;
         });
@@ -138,13 +146,26 @@ function migrateLegacy() {
 }
 migrateLegacy();
 
+function removeDemoLeads() {
+  if (getMeta('demo_cleanup_v1')) return;
+  let n = 0;
+  for (const [id, email] of DEMO_LEADS) {
+    const l = getLead(id);
+    if (l && l.email === email) { deleteLead(id); n++; }
+  }
+  setMeta('demo_cleanup_v1', new Date().toISOString());
+  if (n) console.log(`Removed ${n} demo request(s) that came with the original template.`);
+}
+removeDemoLeads();
+
 /* ------------------------------------------------------------------ */
 /* Privacy-friendly analytics (no cookies, no IPs stored)              */
 /* A visitor id is a hash of (daily random salt + IP + user agent);     */
 /* salts older than today are deleted, so visitors can't be followed    */
 /* across days and the raw IP is never written anywhere.                */
 /* ------------------------------------------------------------------ */
-const EVENT_NAMES = new Set(['pageview', 'studio_view', 'logo_upload', 'placement_add', 'finish_embroidery', 'view_3d', 'quote_open', 'quote_submit', 'contact_submit']);
+const EVENT_NAMES = new Set(['pageview', 'studio_view', 'logo_upload', 'placement_add', 'placement_remove', 'finish_embroidery', 'view_3d', 'quote_open', 'quote_submit', 'contact_submit']);
+const RETENTION_DAYS = 400; // analytics older than ~13 months are deleted
 const today = () => new Date().toISOString().slice(0, 10);
 
 function dailySalt() {
@@ -154,9 +175,16 @@ function dailySalt() {
     salt = crypto.randomBytes(16).toString('hex');
     db.prepare("DELETE FROM meta WHERE key LIKE 'salt:%'").run();
     setMeta('salt:' + day, salt);
+    pruneEvents(); // once a day
   }
   return salt;
 }
+
+function pruneEvents() {
+  const cutoff = new Date(Date.now() - RETENTION_DAYS * 864e5).toISOString().slice(0, 10);
+  db.prepare('DELETE FROM events WHERE day < ?').run(cutoff);
+}
+pruneEvents();
 
 const insertEvent = db.prepare('INSERT INTO events (day, ts, name, visitor, ref, path) VALUES (?, ?, ?, ?, ?, ?)');
 function recordEvent({ name, ip, ua, ref, pagePath }) {
