@@ -1233,3 +1233,10 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
   .q-foot .q-small { display: none; }
   .q-side h2 { font-size: 17px; }
 }
+
+/* desktop quote form: each column scrolls on its own inside the box
+   (without a height cap the grid row grew to the content and the overflow was clipped) */
+.q-box > .q-side, .q-box > .q-main { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); min-height: 0; overscroll-behavior: contain; }
+@media (max-width: 960px) {
+  .q-box > .q-side, .q-box > .q-main { max-height: none; } /* phones/tablets: the whole sheet scrolls */
+}
