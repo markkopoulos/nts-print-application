@@ -1240,3 +1240,15 @@ select.field { appearance: none; -webkit-appearance: none; background: var(--sur
 @media (max-width: 960px) {
   .q-box > .q-side, .q-box > .q-main { max-height: none; } /* phones/tablets: the whole sheet scrolls */
 }
+
+/* "Our work": first cards only until "see all", video cards, video in the viewer */
+.works.is-collapsed .work.is-extra { display: none; }
+.works-more { display: flex; justify-content: center; margin-top: 30px; }
+.works-more[hidden] { display: none; }
+.works-more-n { opacity: .6; font-weight: 500; }
+.work-play { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10, 12, 22, .5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; transition: transform .3s var(--ease), background .3s; }
+.work-play svg { margin-left: 2px; }
+.work--video:hover .work-play { transform: scale(1.08); background: var(--brand); }
+video.work-photo { background: var(--tint); }
+.lb-img[hidden], .lb-video[hidden] { display: none; }
+.lb-video { max-width: 100%; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); border-radius: 12px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6); background: #000; }

@@ -170,8 +170,20 @@ To change the admin address, edit `ADMIN_PATH` in `server.js`.
 | English texts | `EN` dictionary in `public/js/i18n.js`. Texts only used in JavaScript have both languages in `EL` / `EN` there. |
 | Garments, colours, print positions, sizes, techniques | `public/js/catalog.js`. Each garment lists its own `colors` and `placements`. |
 | Reviews | `#reviews` section in `public/index.html`. The short ones also scroll in the bar under the hero. |
-| Portfolio photos | `public/assets/work/`, WebP at 900px + 1600px, plus the cards in `index.html` |
+| Portfolio photos & videos | `public/assets/work/` (made with `tools/work/build.py`), plus the cards in `index.html` — see below |
 | Logo / favicon | `public/assets/logo-mark*.webp`, `favicon-64.png`, `apple-touch-icon.png` |
+
+### Portfolio ("Τα έργα μας")
+
+1. Put the original photos/videos (JPG, HEIC, MOV straight from the phone) in a folder, add each one to `PHOTOS` or `VIDEOS` in `tools/work/build.py` with a short slug, and run:
+
+```bash
+python3 tools/work/build.py <folder> public/assets/work
+```
+
+   It crops to 3:4, makes the 900/1600 WebP sizes (and an MP4 + poster for videos) and strips the phone's metadata, including GPS location.
+2. Copy an existing `<article class="work …">` card in `index.html` for each new slug (photo cards use `<img>`, video cards use `<video data-src>` and `data-video`), set `data-cat` (`business`, `embroidery`, `sports`, `print`, space-separated) and the Greek title/description, and add the English text to the `EN` dict in `public/js/i18n.js` under the same `work.pNt` / `work.pNd` keys.
+3. The first 9 cards show before "Δείτε όλα τα έργα"; cards after that get the `is-extra` class. Tall cards (`work--tall`) take two rows; keep the grid free of gaps by checking it at desktop width after changes.
 
 ### Garment photos (Mockup Studio)
 
