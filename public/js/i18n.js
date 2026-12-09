@@ -234,7 +234,7 @@
     'f.needPh': 'e.g. 30 black t-shirts with a white logo on the front and a name on the back.',
     'f.attach': 'Attach your logo or design',
     'f.attachSmall': 'JPG, PNG, PDF, SVG, AI, EPS up to 10MB (optional)',
-    'f.consent': 'I agree to the processing of my information for communication regarding my request. See our <a href="https://www.nts-prints.gr/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>. *',
+    'f.consent': 'I agree to the processing of my information for communication regarding my request. See our <a href="/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>. *',
     'f.send': 'Send Request',
     'contact.emailLbl': 'Email',
     'contact.igLbl': 'Instagram',
