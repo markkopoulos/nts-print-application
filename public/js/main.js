@@ -97,8 +97,26 @@ $$('[data-filter]').forEach(btn => btn.addEventListener('click', () => {
   $$('[data-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
   const f = btn.dataset.filter;
   const works = $$('.work');
-  flipLayout(works, () => works.forEach(w => { w.hidden = !(f === 'all' || w.dataset.cat.split(' ').includes(f)); }));
+  flipLayout(works, () => {
+    works.forEach(w => { w.hidden = !(f === 'all' || w.dataset.cat.split(' ').includes(f)); });
+    setWorksCollapsed(f === 'all' && !worksExpanded); // a category shows all of its work
+  });
 }));
+
+/* Portfolio: only the first cards until "see all" */
+let worksExpanded = false;
+const worksGrid = $('.works--photos');
+const worksMore = $('#worksMore');
+function setWorksCollapsed(on) {
+  worksGrid?.classList.toggle('is-collapsed', on);
+  if (worksMore) worksMore.closest('.works-more').hidden = !on;
+}
+worksMore?.addEventListener('click', () => {
+  worksExpanded = true;
+  worksMore.setAttribute('aria-expanded', 'true');
+  setWorksCollapsed(false);
+  $('.works--photos .work.is-extra:not([hidden]) .work-open')?.focus({ preventScroll: true });
+});
 
 /* Motion system (entrances, reveals, sheets, feedback). If it fails, content stays visible. */
 try { initMotion(); } catch (e) {

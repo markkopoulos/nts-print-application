@@ -85,5 +85,5 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 5. **WhatsApp/Viber button;** shareable mockup link for approvals.
 6. **Quote → PDF offer from admin,** online acceptance, order pipeline, repeat orders.
 7. **SEO:** per-service/audience pages (EL/EN), schema.org LocalBusiness, Google Business Profile, submit `https://nts-prints.gr/sitemap.xml` in Google Search Console. (Social preview image: done.)
-8. **Real portfolio photos and testimonials** when the owner provides them. The Privacy Policy and Terms (`/privacy-policy`, `/terms`) are a sensible starting point written from what the site actually does; the owner should review them and may add the business name, address and VAT number.
+8. **Testimonials** when the owner provides them. (Real portfolio: done — 26 works incl. 6 videos, added via `tools/work/build.py`.) The Privacy Policy and Terms (`/privacy-policy`, `/terms`) are a sensible starting point written from what the site actually does; the owner should review them and may add the business name, address and VAT number.
 9. **Housekeeping:** done — `data/leads.json` is no longer in the repo. Consider making the repo private.
