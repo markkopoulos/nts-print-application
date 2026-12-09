@@ -1,0 +1,28 @@
+/* Privacy policy / terms pages: uses the colour tokens from styles.css */
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f); line-height: 1.65; -webkit-font-smoothing: antialiased; }
+.legal-top { position: sticky; top: 0; z-index: 5; background: var(--glass-strong); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.legal-top-in { max-width: 860px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.legal-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+.legal-brand img { width: 40px; height: auto; }
+.legal-brand span { color: var(--brand); }
+:root[data-theme="dark"] .legal-brand img { filter: invert(1) brightness(1.4); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .legal-brand img { filter: invert(1) brightness(1.4); } }
+.legal-langs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.legal-langs button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; color: var(--mut); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.legal-langs button.is-active { background: var(--brand); color: #fff; }
+main.legal { max-width: 860px; margin: 0 auto; padding: 40px 20px 72px; }
+.legal-back { display: inline-flex; gap: 6px; color: var(--brand); font-weight: 600; text-decoration: none; font-size: 15px; }
+.legal-back:hover { text-decoration: underline; }
+.legal h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; letter-spacing: -.02em; margin: 18px 0 6px; }
+.legal-upd { color: var(--mut); font-size: 14px; margin: 0 0 28px; }
+.legal h2 { font-size: 21px; line-height: 1.3; margin: 34px 0 8px; letter-spacing: -.01em; }
+.legal p, .legal li { font-size: 16px; color: var(--ink); }
+.legal ul { padding-left: 22px; margin: 8px 0; }
+.legal li { margin: 4px 0; }
+.legal a { color: var(--brand); }
+.legal-box { background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; margin: 22px 0; }
+.legal-foot { border-top: 1px solid var(--line); color: var(--mut); font-size: 14px; }
+.legal-foot div { max-width: 860px; margin: 0 auto; padding: 22px 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+.legal-foot a { color: var(--mut); }
+/* language: Greek is in the HTML by default, English is shown when <html lang="en"> */
+html[lang="en"] [lang="el"]:not(html), html:not([lang="en"]) [lang="en"] { display: none !important; }

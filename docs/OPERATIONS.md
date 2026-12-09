@@ -51,6 +51,7 @@ If `DATA_DIR` can't be written to, the app falls back to `./data` inside the app
 - **How it deploys:** Hostinger's Node.js app is connected to the GitHub repo `markkopoulos/nts-print-application` and **redeploys automatically on every push or merge to `main`**.
 - **Settings:** framework Express, entry file `server.js`, package manager npm, Node 24.x.
 - **Environment variables:** set `ADMIN_USER`, `ADMIN_PASSWORD` and, optionally, `DATA_DIR` in Hostinger's panel (Node.js app → Environment variables), then restart the app.
+- **Domain:** `https://nts-prints.gr`, connected to the app in hPanel (Websites → Manage → Connect domain). Hostinger provides the SSL certificate. If the domain ever changes, update the address in `public/index.html` (canonical, `og:url`, `og:image`), `public/privacy-policy.html`, `public/terms.html`, `public/robots.txt` and `public/sitemap.xml`.
 - **After a deploy:** open the site and `/admin/panel`, and check the admin footer. It shows where the data is stored, how many requests exist and the Node version.
 
 ---
@@ -205,6 +206,7 @@ python3 tools/photos/build.py derive  public/assets/photos
 - `upscale` enlarges it 4× (ESRGAN; about 15 minutes for all garments).
 - `compose` cuts out the garment and saves it at 1200 × 1300.
 - `derive` builds white, the colours with no photo, and the shading maps for "your own colour".
+- `trim_shadow.py` then removes the floor shadow that `compose` keeps under the long-sleeve and sweatshirt hems (grey and khaki photos), and rebuilds their white and shading maps. Run it last: `python3 tools/photos/trim_shadow.py public/assets/photos`.
 
 ---
 

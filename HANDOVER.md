@@ -11,7 +11,7 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 ## Where things stand
 
 - **Repo:** `markkopoulos/nts-print-application` (public). Ignore the older private copy `markkopoulos/nts-print`; it's stale.
-- **Hosting:** Hostinger Node.js web app, connected to GitHub, **auto-deploys every push to `main`**. Preview URL: `silver-penguin-567689.hostingersite.com`. Framework preset Express, entry `server.js`, npm, Node **24.x**. The domain `nts-prints.gr` still points to the old site; don't connect it until the owner says so.
+- **Hosting:** Hostinger Node.js web app, connected to GitHub, **auto-deploys every push to `main`**. Live domain: **`https://nts-prints.gr`** (connected in Hostinger in December 2026); the preview URL `silver-penguin-567689.hostingersite.com` still works. Framework preset Express, entry `server.js`, npm, Node **24.x**. The canonical tags, sitemap, robots.txt and social preview image all use `https://nts-prints.gr`.
 - **Merged to `main`:** PR #1 (rebrand + Greek/English copy from nts-prints.gr) and PR #2 (dark mode, admin login, anime.js motion, rebuilt 3D garments, garment-picker fix).
 - **Pushed but NOT merged yet:** commit `e335aff` on branch `claude/nice-wozniak-74blkz`. It contains:
   1. SQLite storage outside the app folder
@@ -84,6 +84,6 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 4. **Team names and numbers** plus roster upload for sports clubs and schools.
 5. **WhatsApp/Viber button;** shareable mockup link for approvals.
 6. **Quote → PDF offer from admin,** online acceptance, order pipeline, repeat orders.
-7. **SEO:** per-service/audience pages (EL/EN), schema.org LocalBusiness, social preview image, Google Business Profile.
-8. **Real portfolio photos and testimonials** when the owner provides them. Connect `nts-prints.gr` when approved.
+7. **SEO:** per-service/audience pages (EL/EN), schema.org LocalBusiness, Google Business Profile, submit `https://nts-prints.gr/sitemap.xml` in Google Search Console. (Social preview image: done.)
+8. **Real portfolio photos and testimonials** when the owner provides them. The Privacy Policy and Terms (`/privacy-policy`, `/terms`) are a sensible starting point written from what the site actually does; the owner should review them and may add the business name, address and VAT number.
 9. **Housekeeping:** done — `data/leads.json` is no longer in the repo. Consider making the repo private.
