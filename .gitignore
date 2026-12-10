@@ -4,3 +4,4 @@ data/uploads/
 data/*.db
 data/*.db-*
 __pycache__/
+ACCESS.md
