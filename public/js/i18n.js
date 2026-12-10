@@ -25,7 +25,6 @@
     'meta.ogDesc': 'We print your vision. Custom clothing, DTF printing & embroidery.',
 
     /* header / nav */
-    'top.tag': 'Custom clothing & printing studio',
     'nav.aria': 'Main navigation',
     'nav.home': 'Home',
     'nav.menu': 'Menu',
