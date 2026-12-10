@@ -402,7 +402,7 @@ function filterAndRenderLeads() {
     const companyHtml = lead.company ? `<div class="customer-company">${escapeHtml(lead.company)}</div>` : '';
     const contactsHtml = `
       <div class="customer-contacts">
-        <a href="mailto:${escapeHtml(lead.email)}">${escapeHtml(lead.email)}</a>
+        <a href="mailto:${escapeHtml(lead.email)}">${escapeHtml(lead.email).replace('@', '<wbr>@')}</a>
         ${lead.phone ? `<span>·</span><a href="tel:${escapeHtml(lead.phone)}">${escapeHtml(lead.phone)}</a>` : ''}
       </div>
     `;

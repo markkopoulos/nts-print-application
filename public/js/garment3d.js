@@ -477,6 +477,10 @@ function tube(points, r, closed = false, seg = 96) {
 /* ------------------------------------------------------------------ */
 export function createGarment3D(container, opts = {}) {
   const options = Object.assign({ garment: 'tshirt', color: '#17181c', motion: 'sway', interactive: true }, opts);
+  // floorRoom: lift garment + floor shadow (world units) and pull the camera back a touch,
+  // so the whole soft shadow fades out inside the canvas instead of being cut by its bottom edge
+  const lift = options.floorRoom || 0;
+  const camZ = lift ? 5.4 * (1 + lift * 0.3) : 5.4;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   // phones: slightly lower render resolution + cheaper shadows keep animations smooth
@@ -521,11 +525,11 @@ export function createGarment3D(container, opts = {}) {
 
   // Contact shadow
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.8, 2.8),
+    new THREE.PlaneGeometry(2.8, lift ? 2.2 : 2.8),
     new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = -1.3;
+  shadow.position.y = -1.3 + lift;
   scene.add(shadow);
 
   /* Materials */
@@ -1356,7 +1360,7 @@ export function createGarment3D(container, opts = {}) {
     root.rotation.set(rotX, rotY, 0);
     root.scale.setScalar(pop);
     const bob = reduceMotion ? 0 : Math.sin(t * 1.2);
-    root.position.y = bob * 0.045 + 0.03;
+    root.position.y = bob * 0.045 + 0.03 + lift;
     shadow.material.opacity = 0.85 - bob * 0.12;
     shadow.scale.setScalar(1 - bob * 0.04);
 
@@ -1383,7 +1387,7 @@ export function createGarment3D(container, opts = {}) {
     renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, handheld ? 1.5 : 2, Math.sqrt(budget / (w * h)))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.position.z = w / h < 0.85 ? 5.4 / (w / h / 0.85) : 5.4; // keep long sleeves in frame
+    camera.position.z = w / h < 0.85 ? camZ / (w / h / 0.85) : camZ; // keep long sleeves in frame
     camera.updateProjectionMatrix();
   }
 
