@@ -50,7 +50,7 @@ if (heroEl && webglAvailable()) {
   const garments = ['hoodie', 'tshirt', 'polo', 'sweatshirt'];
   // centre print, or the chest logo for garments without one (polo)
   const heroPrint = k => { const p = C.garments[k].placements; return k === 'polo' ? p.chest : (p.front || p.chest); };
-  const g3d = createGarment3D(heroEl, { garment: 'hoodie', color: heroColors[0].hex, motion: 'spin' });
+  const g3d = createGarment3D(heroEl, { garment: 'hoodie', color: heroColors[0].hex, motion: 'spin', floorRoom: 0.22 });
   g3d.setLogo(heroColors[0].logo, { bounds: heroPrint('hoodie').bounds, x: 0, y: -0.05, scale: 0.62 });
 
   const dots = $('#heroDots');
