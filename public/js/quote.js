@@ -398,12 +398,14 @@ export function initQuote(studio) {
 function notifyShop(fields) {
   if (!fields || !fields.access_key) return;
   try {
-    fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(fields),
-      keepalive: true
-    }).catch(() => {});
+    // plain form post (no custom Content-Type, no keepalive): a "simple" CORS request with no
+    // preflight, which every browser sends reliably
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd })
+      .then(r => r.json())
+      .then(d => { if (!d.success) console.warn('Web3Forms:', d.message); })
+      .catch(() => {});
   } catch { /* ignore */ }
 }
 
