@@ -23,6 +23,7 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 - **Environment variables on Hostinger:**
   - `ADMIN_USER`, `ADMIN_PASSWORD`: admin login. The password falls back to `ADMIN_PIN`, then to `1234`. Confirm the owner set them.
   - `DATA_DIR` (optional): where the database and uploads live. Defaults to `~/ntsprints-data`.
+  - `WEB3FORMS_KEY` (optional): overrides the built-in Web3Forms key for the shop's new-request emails; empty = off. See `docs/OPERATIONS.md` → Email alerts.
 
 ## Architecture (no build step, plain files)
 
@@ -79,7 +80,7 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 ## Open items / ideas the owner liked (not built yet)
 
 1. **Merge `e335aff`**, then verify on Hostinger that data survives a redeploy: send a test quote, redeploy, check it's still there, and check the admin footer path has no red warning.
-2. **Email alerts:** email the shop on every new request (with the mockup) and send the customer an auto-reply. Needs the owner's choice: a Gmail app password for `info.ntsprints@gmail.com` (nodemailer) or a service like Resend.
+2. **Email alerts:** the shop alert is built (Web3Forms, `WEB3FORMS_KEY`). The owner chose **no** customer auto-reply. If they ever want one, or want the mockup attached, that needs Web3Forms Pro or server-side sending (a Gmail app password with nodemailer, or Resend).
 3. **Instant price estimate** in the quote form, from a price table editable in admin. Needs the owner's price list.
 4. **Team names and numbers** plus roster upload for sports clubs and schools.
 5. **WhatsApp/Viber button;** shareable mockup link for approvals.
