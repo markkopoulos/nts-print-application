@@ -361,6 +361,7 @@ export function initQuote(studio) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new RequestError(requestError(res.status));
 
+      notifyShop(data.notify);
       $('#qDoneId').textContent = data.leadId;
       modal.classList.add('is-done');
       track('quote_submit');
@@ -388,6 +389,22 @@ export function initQuote(studio) {
     modal.classList.remove('is-done');
     close();
   });
+}
+
+/**
+ * Email the shop about a request that is already saved (Web3Forms, free plan = browser-side).
+ * Fire-and-forget: the customer never waits for it or sees an error from it.
+ */
+function notifyShop(fields) {
+  if (!fields || !fields.access_key) return;
+  try {
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(fields),
+      keepalive: true
+    }).catch(() => {});
+  } catch { /* ignore */ }
 }
 
 export function initContact() {
@@ -444,6 +461,7 @@ export function initContact() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new RequestError(requestError(res.status));
+      notifyShop(data.notify);
       form.reset();
       const fn = $('[data-fname]', form);
       fn.setAttribute('data-i18n', 'f.attach');

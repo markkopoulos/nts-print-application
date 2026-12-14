@@ -41,6 +41,23 @@ Node prints `ExperimentalWarning: SQLite is an experimental feature`. That is no
 | `ADMIN_PASSWORD` | falls back to `ADMIN_PIN`, then `1234` | admin password. **Always set it in production.** The server logs a warning while it uses the default. |
 | `DATA_DIR` | `~/ntsprints-data` | folder for the database and uploads. Keep it **outside** the app folder. |
 | `PORT` | `3000` | Hostinger sets this automatically |
+| `WEB3FORMS_KEY` | *(none: no emails)* | Web3Forms access key. When set, the shop gets an email for every new request. See "Email alerts" below. |
+| `SITE_URL` | `https://nts-prints.gr` | address used for the admin link inside those emails |
+
+### Email alerts (Web3Forms)
+
+- **What it does:** every new quote or contact request also sends an email to the shop. The email has the request number, the customer's details, the order and the message, plus a link to the admin panel. Replying to it goes straight to the customer (`replyto`).
+- **What it doesn't do:** the customer gets no email, only the on-screen confirmation. Logos and mockups are not attached; they stay in the admin panel.
+- **How it works:**
+  - Web3Forms' free plan (250 emails a month) only accepts browser-side submissions.
+  - So the server saves the request first, then returns the email fields (`notify`) in the `/api/leads` response.
+  - The visitor's browser then posts those fields to `api.web3forms.com`, fire-and-forget (`notifyShop()` in `public/js/quote.js`).
+  - If that call fails (an ad blocker, for example), the request is still saved. It just won't produce an email.
+- **Set up:**
+  1. Create an access key at web3forms.com with `info.ntsprints@gmail.com`; the emails go to that address.
+  2. Put the key in Hostinger as `WEB3FORMS_KEY` and restart the app.
+  3. Send a test request.
+- **The key is public by design:** Web3Forms only ever emails the account owner. It can still live in Hostinger, so it's easy to change without a code change.
 
 If `DATA_DIR` can't be written to, the app falls back to `./data` inside the app folder and logs a warning. The admin panel footer then shows a red warning, because a redeploy can delete that folder. Set `DATA_DIR` to a writable folder outside the app.
 
@@ -50,7 +67,7 @@ If `DATA_DIR` can't be written to, the app falls back to `./data` inside the app
 
 - **How it deploys:** Hostinger's Node.js app is connected to the GitHub repo `markkopoulos/nts-print-application` and **redeploys automatically on every push or merge to `main`**.
 - **Settings:** framework Express, entry file `server.js`, package manager npm, Node 24.x.
-- **Environment variables:** set `ADMIN_USER`, `ADMIN_PASSWORD` and, optionally, `DATA_DIR` in Hostinger's panel (Node.js app → Environment variables), then restart the app.
+- **Environment variables:** set `ADMIN_USER`, `ADMIN_PASSWORD`, `WEB3FORMS_KEY` (email alerts) and, optionally, `DATA_DIR` in Hostinger's panel (Node.js app → Environment variables), then restart the app.
 - **Domain:** `https://nts-prints.gr`, connected to the app in hPanel (Websites → Manage → Connect domain). Hostinger provides the SSL certificate. If the domain ever changes, update the address in `public/index.html` (canonical, `og:url`, `og:image`), `public/privacy-policy.html`, `public/terms.html`, `public/robots.txt` and `public/sitemap.xml`.
 - **After a deploy:** open the site and `/admin/panel`, and check the admin footer. It shows where the data is stored, how many requests exist and the Node version.
 

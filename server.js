@@ -8,6 +8,8 @@
  *   DATA_DIR        – where the database and uploads are kept (default: ~/ntsprints-data)
  *   ADMIN_USER      – admin username (default: admin)
  *   ADMIN_PASSWORD  – admin password (falls back to ADMIN_PIN, then to 1234 — change it!)
+ *   WEB3FORMS_KEY   – Web3Forms access key: emails the shop on every new request (off when unset)
+ *   SITE_URL        – public address used in those emails (default: https://nts-prints.gr)
  */
 
 const express = require('express');
@@ -25,6 +27,8 @@ const SESSION_COOKIE = 'nts_admin';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 const UPLOAD_DIR = store.UPLOAD_DIR;
+const WEB3FORMS_KEY = String(process.env.WEB3FORMS_KEY || '').trim();
+const SITE_URL = String(process.env.SITE_URL || 'https://nts-prints.gr').replace(/\/+$/, '');
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per file
 const ALLOWED_EXT = {
@@ -199,12 +203,50 @@ app.post('/api/leads', (req, res) => {
     }
 
     store.insertLead(lead);
-    res.status(201).json({ success: true, leadId: lead.id });
+    res.status(201).json({ success: true, leadId: lead.id, notify: shopNotification(lead) });
   } catch (err) {
     console.error('POST /api/leads', err);
     res.status(500).json({ success: false, error: 'Σφάλμα διακομιστή. Δοκιμάστε ξανά.' });
   }
 });
+
+/**
+ * Email to the shop for a new request, sent through Web3Forms (free plan: browser-side only,
+ * so the visitor's browser posts this to api.web3forms.com after the request is saved).
+ * The access key is public by design (Web3Forms only ever emails the account owner).
+ */
+function shopNotification(lead) {
+  if (!WEB3FORMS_KEY) return null;
+  const isQuote = lead.type === 'quote';
+  const f = {
+    access_key: WEB3FORMS_KEY,
+    subject: `${isQuote ? 'Νέο αίτημα προσφοράς' : 'Νέο μήνυμα'} #${lead.id} – ${lead.name}`,
+    from_name: 'NtsPrints – Ιστοσελίδα',
+    replyto: lead.email,
+    'Κωδικός': `#${lead.id}`,
+    'Όνομα': lead.name,
+    'Εταιρεία': lead.company,
+    'Email': lead.email,
+    'Τηλέφωνο': lead.phone
+  };
+  if (isQuote) {
+    Object.assign(f, {
+      'Ρούχο': lead.garmentLabel,
+      'Χρώμα': lead.colorName,
+      'Τεχνική': lead.technique,
+      'Θέσεις': lead.positions.map(p => p.name).join(', ') + (lead.positionOther ? ` (${lead.positionOther})` : ''),
+      'Ποσότητα': `${lead.totalQty} τεμ. (${Object.entries(lead.sizes).map(([k, v]) => `${k}: ${v}`).join(', ')})`
+    });
+  } else {
+    Object.assign(f, { 'Ενδιαφέρον': lead.interest, 'Ποσότητα': lead.quantityText });
+  }
+  f['Μήνυμα'] = lead.message;
+  const extras = [lead.mockup ? 'mockup' : '', lead.files.length ? `${lead.files.length} αρχείο/α` : ''].filter(Boolean);
+  if (extras.length) f['Συνημμένα'] = `${extras.join(' + ')} – δείτε τα στο admin panel`;
+  f['Admin panel'] = `${SITE_URL}/admin/panel`;
+  for (const k of Object.keys(f)) if (f[k] === '' || f[k] == null) delete f[k];
+  return f;
+}
 
 /* ------------------------------------------------------------------ */
 /* Admin auth: username + password -> HttpOnly session cookie          */
