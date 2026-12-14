@@ -8,7 +8,8 @@
  *   DATA_DIR        – where the database and uploads are kept (default: ~/ntsprints-data)
  *   ADMIN_USER      – admin username (default: admin)
  *   ADMIN_PASSWORD  – admin password (falls back to ADMIN_PIN, then to 1234 — change it!)
- *   WEB3FORMS_KEY   – Web3Forms access key: emails the shop on every new request (off when unset)
+ *   WEB3FORMS_KEY   – Web3Forms access key that emails the shop on every new request
+ *                     (default: the shop's key; set it to an empty value to turn emails off)
  *   SITE_URL        – public address used in those emails (default: https://nts-prints.gr)
  */
 
@@ -27,7 +28,8 @@ const SESSION_COOKIE = 'nts_admin';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 const UPLOAD_DIR = store.UPLOAD_DIR;
-const WEB3FORMS_KEY = String(process.env.WEB3FORMS_KEY || '').trim();
+// Public by design (Web3Forms only emails the account owner, info.ntsprints@gmail.com); env var overrides
+const WEB3FORMS_KEY = String(process.env.WEB3FORMS_KEY ?? '87c4fc72-b9e3-40e8-a482-c707c745dafa').trim();
 const SITE_URL = String(process.env.SITE_URL || 'https://nts-prints.gr').replace(/\/+$/, '');
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per file

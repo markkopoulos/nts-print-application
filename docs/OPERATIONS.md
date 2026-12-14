@@ -41,7 +41,7 @@ Node prints `ExperimentalWarning: SQLite is an experimental feature`. That is no
 | `ADMIN_PASSWORD` | falls back to `ADMIN_PIN`, then `1234` | admin password. **Always set it in production.** The server logs a warning while it uses the default. |
 | `DATA_DIR` | `~/ntsprints-data` | folder for the database and uploads. Keep it **outside** the app folder. |
 | `PORT` | `3000` | Hostinger sets this automatically |
-| `WEB3FORMS_KEY` | *(none: no emails)* | Web3Forms access key. When set, the shop gets an email for every new request. See "Email alerts" below. |
+| `WEB3FORMS_KEY` | the shop's key (in `server.js`) | Web3Forms access key: the shop gets an email for every new request. Set it to override the key, or set it empty to turn the emails off. See "Email alerts" below. |
 | `SITE_URL` | `https://nts-prints.gr` | address used for the admin link inside those emails |
 
 ### Email alerts (Web3Forms)
@@ -53,11 +53,10 @@ Node prints `ExperimentalWarning: SQLite is an experimental feature`. That is no
   - So the server saves the request first, then returns the email fields (`notify`) in the `/api/leads` response.
   - The visitor's browser then posts those fields to `api.web3forms.com`, fire-and-forget (`notifyShop()` in `public/js/quote.js`).
   - If that call fails (an ad blocker, for example), the request is still saved. It just won't produce an email.
-- **Set up:**
-  1. Create an access key at web3forms.com with `info.ntsprints@gmail.com`; the emails go to that address.
-  2. Put the key in Hostinger as `WEB3FORMS_KEY` and restart the app.
-  3. Send a test request.
-- **The key is public by design:** Web3Forms only ever emails the account owner. It can still live in Hostinger, so it's easy to change without a code change.
+- **Set up:** done. The Web3Forms form "NtsPrints Website" (account `info.ntsprints@gmail.com`, domain `nts-prints.gr`) has its key as the default in `server.js`.
+  - To change the key without a code change, set `WEB3FORMS_KEY` in Hostinger and restart the app.
+  - Submissions from other domains (localhost, the old preview URL) may be rejected by Web3Forms.
+- **The key is public by design:** Web3Forms only ever emails the account owner, so having it in the public repo is fine.
 
 If `DATA_DIR` can't be written to, the app falls back to `./data` inside the app folder and logs a warning. The admin panel footer then shows a red warning, because a redeploy can delete that folder. Set `DATA_DIR` to a writable folder outside the app.
 

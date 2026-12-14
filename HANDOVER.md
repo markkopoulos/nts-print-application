@@ -23,7 +23,7 @@ You're continuing work on **NtsPrints**, the website + Mockup Studio + quote sys
 - **Environment variables on Hostinger:**
   - `ADMIN_USER`, `ADMIN_PASSWORD`: admin login. The password falls back to `ADMIN_PIN`, then to `1234`. Confirm the owner set them.
   - `DATA_DIR` (optional): where the database and uploads live. Defaults to `~/ntsprints-data`.
-  - `WEB3FORMS_KEY`: turns on the email to the shop for every new request. See `docs/OPERATIONS.md` → Email alerts.
+  - `WEB3FORMS_KEY` (optional): overrides the built-in Web3Forms key for the shop's new-request emails; empty = off. See `docs/OPERATIONS.md` → Email alerts.
 
 ## Architecture (no build step, plain files)
 
